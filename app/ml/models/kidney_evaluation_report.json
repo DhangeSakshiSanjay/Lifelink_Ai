@@ -1,0 +1,345 @@
+{
+  "task": "kidney",
+  "model_version": "kidney-v2.0-20261128082744-83c6d0",
+  "evaluated_at": "2026-11-28 08:27:44 UTC",
+  "dataset": "kidney_dataset.csv",
+  "dataset_sha256": "83c6d071c6c3",
+  "is_synthetic": true,
+  "target": "Match_Status",
+  "positive_class": "1 (Match_Status == 'Yes')",
+  "negative_class": "0 (Match_Status == 'No')",
+  "positive_class_explanation": "Class 1 ('Yes') denotes a suitable donor-recipient kidney match. Because positive matches are the minority class (13.4%, 134/1000), evaluation prioritizes minority-class Recall, Precision, F1-score, PR-AUC, and Balanced Accuracy rather than raw Accuracy alone.",
+  "rows_total": 1000,
+  "rows_used": 1000,
+  "train_rows": 800,
+  "test_rows": 200,
+  "train_class_balance": {
+    "negative": 693,
+    "positive": 107
+  },
+  "test_class_balance": {
+    "negative": 173,
+    "positive": 27
+  },
+  "best_model": "HistGradientBoosting",
+  "best_metrics": {
+    "model": "HistGradientBoosting",
+    "accuracy": 0.95,
+    "precision": 0.7429,
+    "recall": 0.963,
+    "f1": 0.8387,
+    "balanced_accuracy": 0.9555,
+    "roc_auc": 0.9874,
+    "pr_auc": 0.9275,
+    "cv_accuracy_mean": 0.97,
+    "cv_accuracy_std": 0.0092,
+    "cv_recall_mean": 0.8792,
+    "cv_recall_std": 0.0457,
+    "cv_precision_mean": 0.9022,
+    "cv_precision_std": 0.0709,
+    "cv_f1_mean": 0.8877,
+    "cv_f1_std": 0.031,
+    "cv_balanced_acc_mean": 0.9317,
+    "cv_balanced_acc_std": 0.0203,
+    "cv_roc_auc_mean": 0.9933,
+    "cv_roc_auc_std": 0.0022,
+    "cv_pr_auc_mean": 0.9539,
+    "cv_pr_auc_std": 0.0205,
+    "cv_confusion_matrix": [
+      [
+        682,
+        11
+      ],
+      [
+        13,
+        94
+      ]
+    ],
+    "test_confusion_matrix": [
+      [
+        164,
+        9
+      ],
+      [
+        1,
+        26
+      ]
+    ],
+    "classification_report": {
+      "No (Incompatible, 0)": {
+        "precision": 0.9939393939393939,
+        "recall": 0.9479768786127167,
+        "f1-score": 0.9704142011834319,
+        "support": 173.0
+      },
+      "Yes (Suitable Match, 1)": {
+        "precision": 0.7428571428571429,
+        "recall": 0.9629629629629629,
+        "f1-score": 0.8387096774193549,
+        "support": 27.0
+      },
+      "accuracy": 0.95,
+      "macro avg": {
+        "precision": 0.8683982683982684,
+        "recall": 0.9554699207878399,
+        "f1-score": 0.9045619393013934,
+        "support": 200.0
+      },
+      "weighted avg": {
+        "precision": 0.9600432900432899,
+        "recall": 0.95,
+        "f1-score": 0.9526340904752816,
+        "support": 200.0
+      }
+    },
+    "classification_report_text": "                         precision    recall  f1-score   support\n\n   No (Incompatible, 0)     0.9939    0.9480    0.9704       173\nYes (Suitable Match, 1)     0.7429    0.9630    0.8387        27\n\n               accuracy                         0.9500       200\n              macro avg     0.8684    0.9555    0.9046       200\n           weighted avg     0.9600    0.9500    0.9526       200\n"
+  },
+  "metrics": [
+    {
+      "model": "Gradient Boosting",
+      "accuracy": 0.925,
+      "precision": 0.6429,
+      "recall": 1.0,
+      "f1": 0.7826,
+      "balanced_accuracy": 0.9566,
+      "roc_auc": 0.9833,
+      "pr_auc": 0.8825,
+      "cv_accuracy_mean": 0.96,
+      "cv_accuracy_std": 0.005,
+      "cv_recall_mean": 0.981,
+      "cv_recall_std": 0.0233,
+      "cv_precision_mean": 0.7795,
+      "cv_precision_std": 0.0279,
+      "cv_f1_mean": 0.8681,
+      "cv_f1_std": 0.0129,
+      "cv_balanced_acc_mean": 0.9688,
+      "cv_balanced_acc_std": 0.0091,
+      "cv_roc_auc_mean": 0.9917,
+      "cv_roc_auc_std": 0.0048,
+      "cv_pr_auc_mean": 0.9335,
+      "cv_pr_auc_std": 0.0494,
+      "cv_confusion_matrix": [
+        [
+          663,
+          30
+        ],
+        [
+          2,
+          105
+        ]
+      ],
+      "test_confusion_matrix": [
+        [
+          158,
+          15
+        ],
+        [
+          0,
+          27
+        ]
+      ],
+      "classification_report": {
+        "No (Incompatible, 0)": {
+          "precision": 1.0,
+          "recall": 0.9132947976878613,
+          "f1-score": 0.9546827794561934,
+          "support": 173.0
+        },
+        "Yes (Suitable Match, 1)": {
+          "precision": 0.6428571428571429,
+          "recall": 1.0,
+          "f1-score": 0.782608695652174,
+          "support": 27.0
+        },
+        "accuracy": 0.925,
+        "macro avg": {
+          "precision": 0.8214285714285714,
+          "recall": 0.9566473988439306,
+          "f1-score": 0.8686457375541836,
+          "support": 200.0
+        },
+        "weighted avg": {
+          "precision": 0.9517857142857143,
+          "recall": 0.925,
+          "f1-score": 0.9314527781426507,
+          "support": 200.0
+        }
+      },
+      "classification_report_text": "                         precision    recall  f1-score   support\n\n   No (Incompatible, 0)     1.0000    0.9133    0.9547       173\nYes (Suitable Match, 1)     0.6429    1.0000    0.7826        27\n\n               accuracy                         0.9250       200\n              macro avg     0.8214    0.9566    0.8686       200\n           weighted avg     0.9518    0.9250    0.9315       200\n"
+    },
+    {
+      "model": "HistGradientBoosting",
+      "accuracy": 0.95,
+      "precision": 0.7429,
+      "recall": 0.963,
+      "f1": 0.8387,
+      "balanced_accuracy": 0.9555,
+      "roc_auc": 0.9874,
+      "pr_auc": 0.9275,
+      "cv_accuracy_mean": 0.97,
+      "cv_accuracy_std": 0.0092,
+      "cv_recall_mean": 0.8792,
+      "cv_recall_std": 0.0457,
+      "cv_precision_mean": 0.9022,
+      "cv_precision_std": 0.0709,
+      "cv_f1_mean": 0.8877,
+      "cv_f1_std": 0.031,
+      "cv_balanced_acc_mean": 0.9317,
+      "cv_balanced_acc_std": 0.0203,
+      "cv_roc_auc_mean": 0.9933,
+      "cv_roc_auc_std": 0.0022,
+      "cv_pr_auc_mean": 0.9539,
+      "cv_pr_auc_std": 0.0205,
+      "cv_confusion_matrix": [
+        [
+          682,
+          11
+        ],
+        [
+          13,
+          94
+        ]
+      ],
+      "test_confusion_matrix": [
+        [
+          164,
+          9
+        ],
+        [
+          1,
+          26
+        ]
+      ],
+      "classification_report": {
+        "No (Incompatible, 0)": {
+          "precision": 0.9939393939393939,
+          "recall": 0.9479768786127167,
+          "f1-score": 0.9704142011834319,
+          "support": 173.0
+        },
+        "Yes (Suitable Match, 1)": {
+          "precision": 0.7428571428571429,
+          "recall": 0.9629629629629629,
+          "f1-score": 0.8387096774193549,
+          "support": 27.0
+        },
+        "accuracy": 0.95,
+        "macro avg": {
+          "precision": 0.8683982683982684,
+          "recall": 0.9554699207878399,
+          "f1-score": 0.9045619393013934,
+          "support": 200.0
+        },
+        "weighted avg": {
+          "precision": 0.9600432900432899,
+          "recall": 0.95,
+          "f1-score": 0.9526340904752816,
+          "support": 200.0
+        }
+      },
+      "classification_report_text": "                         precision    recall  f1-score   support\n\n   No (Incompatible, 0)     0.9939    0.9480    0.9704       173\nYes (Suitable Match, 1)     0.7429    0.9630    0.8387        27\n\n               accuracy                         0.9500       200\n              macro avg     0.8684    0.9555    0.9046       200\n           weighted avg     0.9600    0.9500    0.9526       200\n"
+    },
+    {
+      "model": "XGBoost",
+      "accuracy": 0.925,
+      "precision": 0.6429,
+      "recall": 1.0,
+      "f1": 0.7826,
+      "balanced_accuracy": 0.9566,
+      "roc_auc": 0.9912,
+      "pr_auc": 0.9485,
+      "cv_accuracy_mean": 0.9575,
+      "cv_accuracy_std": 0.0025,
+      "cv_recall_mean": 0.981,
+      "cv_recall_std": 0.0381,
+      "cv_precision_mean": 0.7673,
+      "cv_precision_std": 0.0152,
+      "cv_f1_mean": 0.8604,
+      "cv_f1_std": 0.0099,
+      "cv_balanced_acc_mean": 0.9674,
+      "cv_balanced_acc_std": 0.0166,
+      "cv_roc_auc_mean": 0.9925,
+      "cv_roc_auc_std": 0.0036,
+      "cv_pr_auc_mean": 0.95,
+      "cv_pr_auc_std": 0.0249,
+      "cv_confusion_matrix": [
+        [
+          661,
+          32
+        ],
+        [
+          2,
+          105
+        ]
+      ],
+      "test_confusion_matrix": [
+        [
+          158,
+          15
+        ],
+        [
+          0,
+          27
+        ]
+      ],
+      "classification_report": {
+        "No (Incompatible, 0)": {
+          "precision": 1.0,
+          "recall": 0.9132947976878613,
+          "f1-score": 0.9546827794561934,
+          "support": 173.0
+        },
+        "Yes (Suitable Match, 1)": {
+          "precision": 0.6428571428571429,
+          "recall": 1.0,
+          "f1-score": 0.782608695652174,
+          "support": 27.0
+        },
+        "accuracy": 0.925,
+        "macro avg": {
+          "precision": 0.8214285714285714,
+          "recall": 0.9566473988439306,
+          "f1-score": 0.8686457375541836,
+          "support": 200.0
+        },
+        "weighted avg": {
+          "precision": 0.9517857142857143,
+          "recall": 0.925,
+          "f1-score": 0.9314527781426507,
+          "support": 200.0
+        }
+      },
+      "classification_report_text": "                         precision    recall  f1-score   support\n\n   No (Incompatible, 0)     1.0000    0.9133    0.9547       173\nYes (Suitable Match, 1)     0.6429    1.0000    0.7826        27\n\n               accuracy                         0.9250       200\n              macro avg     0.8214    0.9566    0.8686       200\n           weighted avg     0.9518    0.9250    0.9315       200\n"
+    }
+  ],
+  "features": [
+    "Patient_Age",
+    "Patient_Weight",
+    "Patient_BMI",
+    "Biological_Markers",
+    "Donor_Age",
+    "Donor_Weight",
+    "RealTime_Organ_HealthScore",
+    "Patient_BloodType_A",
+    "Patient_BloodType_AB",
+    "Patient_BloodType_B",
+    "Patient_BloodType_O",
+    "Donor_BloodType_A",
+    "Donor_BloodType_AB",
+    "Donor_BloodType_B",
+    "Donor_BloodType_O",
+    "Diagnosis_Result_CKD Stage 4",
+    "Diagnosis_Result_CKD Stage 5",
+    "Diagnosis_Result_ESRD",
+    "Donor_Medical_Approval_No",
+    "Donor_Medical_Approval_Yes",
+    "Organ_Condition_Alert_Critical",
+    "Organ_Condition_Alert_Normal"
+  ],
+  "source": "Synthetic Kaggle Kidney Transplant Dataset (datasets/kidney/kidney_dataset.csv)",
+  "selected_models": [
+    "HistGradientBoosting",
+    "XGBoost",
+    "Gradient Boosting"
+  ]
+}

@@ -1,0 +1,389 @@
+{
+  "task": "heart",
+  "model_version": "heart-v2.0-20261129073658-8c5aec",
+  "evaluated_at": "2026-11-29 07:36:58 UTC",
+  "dataset": "heart_transplant_matching.csv",
+  "dataset_sha256": "8c5aec4f7708",
+  "is_synthetic": true,
+  "target": "transplant_outcome",
+  "positive_class": "1 (transplant_outcome == 'Yes')",
+  "negative_class": "0 (transplant_outcome == 'No')",
+  "class_imbalance_note": "Dataset is balanced (1500 Yes / 1500 No, positive rate 50.0%). Stratified train/test split and 5-fold CV used with class_weight='balanced'/scale_pos_weight safeguards; artificial SMOTE oversampling not needed.",
+  "missing_clinical_fields_note": [
+    "Specific donor-specific antibody (DSA) MFI values and cPRA % (only qualitative recipient_dsa_status is provided)",
+    "Crossmatch and cold ischemic time are pair-level measurements that depend on donor-recipient pairing and transport distance",
+    "Donor echocardiographic wall thickness, valvular status, vasopressor dosing, and infectious serology panel details",
+    "Mechanical circulatory support type (ECMO / LVAD / IABP) and recipient renal/hepatic end-organ labs beyond UNOS urgency status & PVR"
+  ],
+  "rows_total": 3000,
+  "rows_used": 3000,
+  "train_rows": 2400,
+  "test_rows": 600,
+  "train_class_balance": {
+    "negative": 1200,
+    "positive": 1200
+  },
+  "test_class_balance": {
+    "negative": 300,
+    "positive": 300
+  },
+  "best_model": "Random Forest",
+  "best_metrics": {
+    "model": "Random Forest",
+    "accuracy": 0.9983,
+    "precision": 0.9967,
+    "recall": 1.0,
+    "f1": 0.9983,
+    "balanced_accuracy": 0.9983,
+    "roc_auc": 1.0,
+    "pr_auc": 1.0,
+    "cv_accuracy_mean": 1.0,
+    "cv_accuracy_std": 0.0,
+    "cv_recall_mean": 1.0,
+    "cv_recall_std": 0.0,
+    "cv_precision_mean": 1.0,
+    "cv_precision_std": 0.0,
+    "cv_f1_mean": 1.0,
+    "cv_f1_std": 0.0,
+    "cv_balanced_acc_mean": 1.0,
+    "cv_balanced_acc_std": 0.0,
+    "cv_roc_auc_mean": 1.0,
+    "cv_roc_auc_std": 0.0,
+    "cv_pr_auc_mean": 1.0,
+    "cv_pr_auc_std": 0.0,
+    "cv_confusion_matrix": [
+      [
+        1200,
+        0
+      ],
+      [
+        0,
+        1200
+      ]
+    ],
+    "test_confusion_matrix": [
+      [
+        299,
+        1
+      ],
+      [
+        0,
+        300
+      ]
+    ],
+    "classification_report": {
+      "No (Incompatible, 0)": {
+        "precision": 1.0,
+        "recall": 0.9966666666666667,
+        "f1-score": 0.998330550918197,
+        "support": 300.0
+      },
+      "Yes (Suitable Match, 1)": {
+        "precision": 0.9966777408637874,
+        "recall": 1.0,
+        "f1-score": 0.9983361064891847,
+        "support": 300.0
+      },
+      "accuracy": 0.9983333333333333,
+      "macro avg": {
+        "precision": 0.9983388704318936,
+        "recall": 0.9983333333333333,
+        "f1-score": 0.9983333287036908,
+        "support": 600.0
+      },
+      "weighted avg": {
+        "precision": 0.9983388704318937,
+        "recall": 0.9983333333333333,
+        "f1-score": 0.9983333287036907,
+        "support": 600.0
+      }
+    },
+    "classification_report_text": "                         precision    recall  f1-score   support\n\n   No (Incompatible, 0)     1.0000    0.9967    0.9983       300\nYes (Suitable Match, 1)     0.9967    1.0000    0.9983       300\n\n               accuracy                         0.9983       600\n              macro avg     0.9983    0.9983    0.9983       600\n           weighted avg     0.9983    0.9983    0.9983       600\n"
+  },
+  "metrics": [
+    {
+      "model": "Logistic Regression",
+      "accuracy": 0.9983,
+      "precision": 0.9967,
+      "recall": 1.0,
+      "f1": 0.9983,
+      "balanced_accuracy": 0.9983,
+      "roc_auc": 1.0,
+      "pr_auc": 1.0,
+      "cv_accuracy_mean": 0.9988,
+      "cv_accuracy_std": 0.001,
+      "cv_recall_mean": 1.0,
+      "cv_recall_std": 0.0,
+      "cv_precision_mean": 0.9975,
+      "cv_precision_std": 0.002,
+      "cv_f1_mean": 0.9988,
+      "cv_f1_std": 0.001,
+      "cv_balanced_acc_mean": 0.9988,
+      "cv_balanced_acc_std": 0.001,
+      "cv_roc_auc_mean": 1.0,
+      "cv_roc_auc_std": 0.0,
+      "cv_pr_auc_mean": 1.0,
+      "cv_pr_auc_std": 0.0,
+      "cv_confusion_matrix": [
+        [
+          1197,
+          3
+        ],
+        [
+          0,
+          1200
+        ]
+      ],
+      "test_confusion_matrix": [
+        [
+          299,
+          1
+        ],
+        [
+          0,
+          300
+        ]
+      ],
+      "classification_report": {
+        "No (Incompatible, 0)": {
+          "precision": 1.0,
+          "recall": 0.9966666666666667,
+          "f1-score": 0.998330550918197,
+          "support": 300.0
+        },
+        "Yes (Suitable Match, 1)": {
+          "precision": 0.9966777408637874,
+          "recall": 1.0,
+          "f1-score": 0.9983361064891847,
+          "support": 300.0
+        },
+        "accuracy": 0.9983333333333333,
+        "macro avg": {
+          "precision": 0.9983388704318936,
+          "recall": 0.9983333333333333,
+          "f1-score": 0.9983333287036908,
+          "support": 600.0
+        },
+        "weighted avg": {
+          "precision": 0.9983388704318937,
+          "recall": 0.9983333333333333,
+          "f1-score": 0.9983333287036907,
+          "support": 600.0
+        }
+      },
+      "classification_report_text": "                         precision    recall  f1-score   support\n\n   No (Incompatible, 0)     1.0000    0.9967    0.9983       300\nYes (Suitable Match, 1)     0.9967    1.0000    0.9983       300\n\n               accuracy                         0.9983       600\n              macro avg     0.9983    0.9983    0.9983       600\n           weighted avg     0.9983    0.9983    0.9983       600\n"
+    },
+    {
+      "model": "Random Forest",
+      "accuracy": 0.9983,
+      "precision": 0.9967,
+      "recall": 1.0,
+      "f1": 0.9983,
+      "balanced_accuracy": 0.9983,
+      "roc_auc": 1.0,
+      "pr_auc": 1.0,
+      "cv_accuracy_mean": 1.0,
+      "cv_accuracy_std": 0.0,
+      "cv_recall_mean": 1.0,
+      "cv_recall_std": 0.0,
+      "cv_precision_mean": 1.0,
+      "cv_precision_std": 0.0,
+      "cv_f1_mean": 1.0,
+      "cv_f1_std": 0.0,
+      "cv_balanced_acc_mean": 1.0,
+      "cv_balanced_acc_std": 0.0,
+      "cv_roc_auc_mean": 1.0,
+      "cv_roc_auc_std": 0.0,
+      "cv_pr_auc_mean": 1.0,
+      "cv_pr_auc_std": 0.0,
+      "cv_confusion_matrix": [
+        [
+          1200,
+          0
+        ],
+        [
+          0,
+          1200
+        ]
+      ],
+      "test_confusion_matrix": [
+        [
+          299,
+          1
+        ],
+        [
+          0,
+          300
+        ]
+      ],
+      "classification_report": {
+        "No (Incompatible, 0)": {
+          "precision": 1.0,
+          "recall": 0.9966666666666667,
+          "f1-score": 0.998330550918197,
+          "support": 300.0
+        },
+        "Yes (Suitable Match, 1)": {
+          "precision": 0.9966777408637874,
+          "recall": 1.0,
+          "f1-score": 0.9983361064891847,
+          "support": 300.0
+        },
+        "accuracy": 0.9983333333333333,
+        "macro avg": {
+          "precision": 0.9983388704318936,
+          "recall": 0.9983333333333333,
+          "f1-score": 0.9983333287036908,
+          "support": 600.0
+        },
+        "weighted avg": {
+          "precision": 0.9983388704318937,
+          "recall": 0.9983333333333333,
+          "f1-score": 0.9983333287036907,
+          "support": 600.0
+        }
+      },
+      "classification_report_text": "                         precision    recall  f1-score   support\n\n   No (Incompatible, 0)     1.0000    0.9967    0.9983       300\nYes (Suitable Match, 1)     0.9967    1.0000    0.9983       300\n\n               accuracy                         0.9983       600\n              macro avg     0.9983    0.9983    0.9983       600\n           weighted avg     0.9983    0.9983    0.9983       600\n"
+    },
+    {
+      "model": "XGBoost",
+      "accuracy": 0.9983,
+      "precision": 0.9967,
+      "recall": 1.0,
+      "f1": 0.9983,
+      "balanced_accuracy": 0.9983,
+      "roc_auc": 1.0,
+      "pr_auc": 1.0,
+      "cv_accuracy_mean": 0.9988,
+      "cv_accuracy_std": 0.0017,
+      "cv_recall_mean": 1.0,
+      "cv_recall_std": 0.0,
+      "cv_precision_mean": 0.9975,
+      "cv_precision_std": 0.0033,
+      "cv_f1_mean": 0.9988,
+      "cv_f1_std": 0.0017,
+      "cv_balanced_acc_mean": 0.9988,
+      "cv_balanced_acc_std": 0.0017,
+      "cv_roc_auc_mean": 1.0,
+      "cv_roc_auc_std": 0.0,
+      "cv_pr_auc_mean": 1.0,
+      "cv_pr_auc_std": 0.0,
+      "cv_confusion_matrix": [
+        [
+          1197,
+          3
+        ],
+        [
+          0,
+          1200
+        ]
+      ],
+      "test_confusion_matrix": [
+        [
+          299,
+          1
+        ],
+        [
+          0,
+          300
+        ]
+      ],
+      "classification_report": {
+        "No (Incompatible, 0)": {
+          "precision": 1.0,
+          "recall": 0.9966666666666667,
+          "f1-score": 0.998330550918197,
+          "support": 300.0
+        },
+        "Yes (Suitable Match, 1)": {
+          "precision": 0.9966777408637874,
+          "recall": 1.0,
+          "f1-score": 0.9983361064891847,
+          "support": 300.0
+        },
+        "accuracy": 0.9983333333333333,
+        "macro avg": {
+          "precision": 0.9983388704318936,
+          "recall": 0.9983333333333333,
+          "f1-score": 0.9983333287036908,
+          "support": 600.0
+        },
+        "weighted avg": {
+          "precision": 0.9983388704318937,
+          "recall": 0.9983333333333333,
+          "f1-score": 0.9983333287036907,
+          "support": 600.0
+        }
+      },
+      "classification_report_text": "                         precision    recall  f1-score   support\n\n   No (Incompatible, 0)     1.0000    0.9967    0.9983       300\nYes (Suitable Match, 1)     0.9967    1.0000    0.9983       300\n\n               accuracy                         0.9983       600\n              macro avg     0.9983    0.9983    0.9983       600\n           weighted avg     0.9983    0.9983    0.9983       600\n"
+    }
+  ],
+  "features": [
+    "donor_age",
+    "recipient_age",
+    "donor_height",
+    "recipient_height",
+    "donor_weight",
+    "recipient_weight",
+    "donor_bsa",
+    "recipient_bsa",
+    "donor_predicted_heart_mass",
+    "recipient_predicted_heart_mass",
+    "donor_recipient_phm_ratio",
+    "donor_lvef",
+    "hla_mismatch",
+    "recipient_pvr",
+    "ischemic_time",
+    "age_gap",
+    "bsa_ratio",
+    "abo_compatible",
+    "phm_in_optimal_range",
+    "gender_match",
+    "hla_match_count",
+    "donor_gender_Female",
+    "donor_gender_Male",
+    "recipient_gender_Female",
+    "recipient_gender_Male",
+    "donor_blood_group_A+",
+    "donor_blood_group_A-",
+    "donor_blood_group_AB+",
+    "donor_blood_group_AB-",
+    "donor_blood_group_B+",
+    "donor_blood_group_B-",
+    "donor_blood_group_O+",
+    "donor_blood_group_O-",
+    "recipient_blood_group_A+",
+    "recipient_blood_group_A-",
+    "recipient_blood_group_AB+",
+    "recipient_blood_group_AB-",
+    "recipient_blood_group_B+",
+    "recipient_blood_group_B-",
+    "recipient_blood_group_O+",
+    "recipient_blood_group_O-",
+    "donor_rv_function_Mild dysfunction",
+    "donor_rv_function_Moderate dysfunction",
+    "donor_rv_function_Normal",
+    "donor_rv_function_Severe dysfunction",
+    "recipient_dsa_status_High-level positive",
+    "recipient_dsa_status_Low-level positive",
+    "recipient_dsa_status_Negative",
+    "crossmatch_result_Negative",
+    "crossmatch_result_Positive",
+    "recipient_urgency_Status 1",
+    "recipient_urgency_Status 2",
+    "recipient_urgency_Status 3",
+    "recipient_urgency_Status 4",
+    "recipient_urgency_Status 5",
+    "recipient_urgency_Status 6",
+    "donor_infection_status_Active high-risk infection",
+    "donor_infection_status_No active infection",
+    "donor_infection_status_Treatable infection",
+    "donor_coronary_status_Mild non-obstructive disease",
+    "donor_coronary_status_No known significant disease",
+    "donor_coronary_status_Significant coronary disease",
+    "donor_cardiac_arrest_history_Brief, resolved",
+    "donor_cardiac_arrest_history_None",
+    "donor_cardiac_arrest_history_Prolonged or recurrent"
+  ],
+  "source": "Heart Transplant Matching Dataset (datasets/heart/heart_transplant_matching.csv)"
+}

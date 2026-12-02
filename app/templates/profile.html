@@ -1,0 +1,327 @@
+{% extends 'base.html' %}
+{% block title %}My Profile · LifeLink-AI{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <div class="eyebrow">ACCOUNT PROFILE</div>
+    <h1>My Profile</h1>
+    <p class="muted">Update your contact, permitted registry details, and clinical reports.</p>
+  </div>
+  <span class="badge-soft">{{current_user.role}}</span>
+</div>
+
+<div class="panel">
+  {% if current_user.role != 'Admin' and profile.verification_status != 'Verified' %}
+  <div class="alert alert-{{ 'danger' if profile.verification_status == 'Rejected' else 'warning' }} mb-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div>
+        <b><i class="bi bi-shield-exclamation me-1"></i> Account Verification Status: {{ profile.verification_status }}</b>
+        {% if profile.verification_remarks %}<div class="small mt-1">Admin Remarks: {{ profile.verification_remarks }}</div>{% endif %}
+      </div>
+      <span class="badge bg-dark">Upload updated verification proof below</span>
+    </div>
+  </div>
+  {% endif %}
+  <form method="post" enctype="multipart/form-data" class="row g-3">
+    <input type="hidden" name="_csrf" value="{{ session.csrf_token }}">
+    
+    <div class="col-md-6">
+      <label>Name</label>
+      <input class="form-control" value="{{current_user.name}}" disabled>
+    </div>
+    <div class="col-md-6">
+      <label>Email</label>
+      <input class="form-control" value="{{current_user.email}}" disabled>
+    </div>
+    <div class="col-md-6">
+      <label>Phone</label>
+      <input name="phone" class="form-control" value="{{profile.phone or ''}}">
+    </div>
+    <div class="col-md-6">
+      <label>Address</label>
+      <input name="address" class="form-control" value="{{profile.address or ''}}">
+    </div>
+    <div class="col-md-6">
+      <label>Government ID Reference (Masked)</label>
+      <input class="form-control" value="{{profile.government_id|mask_id}}" disabled>
+    </div>
+    <div class="col-md-6">
+      <label>Update Government ID Reference (Optional)</label>
+      <input name="government_id" class="form-control" placeholder="Leave blank to keep existing ID">
+    </div>
+
+    {% if current_user.role in ['Donor','Recipient'] %}
+      <div class="col-md-4">
+        <label>Organ</label>
+        <select name="organ" class="form-select">
+          {% for o in organs %}
+            <option {% if (profile.donor.organ if profile.donor else profile.recipient.organ)==o %}selected{% endif %}>{{o}}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label>Blood group</label>
+        <select name="blood_group" class="form-select">
+          {% for b in blood %}
+            <option {% if (profile.donor.blood_group if profile.donor else profile.recipient.blood_group)==b %}selected{% endif %}>{{b}}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label>Location / Hospital</label>
+        <input name="location" class="form-control" value="{{profile.donor.location if profile.donor else profile.recipient.location}}">
+      </div>
+      {% if current_user.role=='Donor' and profile.donor %}
+        {% if profile.donor.organ == 'Heart' %}
+          {% set hp = profile.donor.heart_profile %}
+          <div class="col-md-3">
+            <label>Weight (kg)</label>
+            <input name="weight" type="number" step="0.1" min="25" max="200" class="form-control" value="{{profile.donor.weight}}">
+          </div>
+          <div class="col-md-3">
+            <label>Height (cm)</label>
+            <input name="donor_height" type="number" step="0.1" min="120" max="220" class="form-control" value="{{hp.height_cm if hp else 175.0}}">
+          </div>
+          <div class="col-md-3">
+            <label>Donor LVEF (%)</label>
+            <input name="donor_lvef" type="number" step="0.1" min="10" max="85" class="form-control" value="{{hp.lvef if hp else 58.0}}">
+          </div>
+          <div class="col-md-3">
+            <label>Harvest Hours Elapsed</label>
+            <input name="harvest_hours" type="number" step="0.1" min="0" max="12" class="form-control" value="{{profile.donor.harvest_hours}}">
+          </div>
+          <div class="col-md-4">
+            <label>RV Function</label>
+            <select name="donor_rv_function" class="form-select">
+              {% for rv in ['Normal','Mild dysfunction','Moderate dysfunction','Severe dysfunction'] %}<option {% if hp and hp.rv_function==rv %}selected{% endif %}>{{rv}}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label>Infection Status</label>
+            <select name="donor_infection_status" class="form-select">
+              {% for inf in ['No active infection','Treatable infection','Active high-risk infection'] %}<option {% if hp and hp.infection_status==inf %}selected{% endif %}>{{inf}}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label>Coronary Status</label>
+            <select name="donor_coronary_status" class="form-select">
+              {% for cor in ['No known significant disease','Mild non-obstructive disease','Significant coronary disease'] %}<option {% if hp and hp.coronary_status==cor %}selected{% endif %}>{{cor}}</option>{% endfor %}
+            </select>
+          </div>
+        {% else %}
+        <div class="col-md-3">
+          <label>Weight (kg)</label>
+          <input name="weight" type="number" step="0.1" min="25" max="200" class="form-control" value="{{profile.donor.weight}}">
+        </div>
+        <div class="col-md-3">
+          <label>Organ Health Score (0–1)</label>
+          <input name="organ_health_score" type="number" step="0.01" min="0" max="1" class="form-control" value="{{profile.donor.organ_health_score}}">
+        </div>
+        <div class="col-md-3">
+          <label>Organ Condition Alert</label>
+          <select name="organ_condition_alert" class="form-select">
+            {% for al in ['Normal','Critical'] %}<option {% if profile.donor.organ_condition_alert==al %}selected{% endif %}>{{al}}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label>Harvest Hours Elapsed</label>
+          <input name="harvest_hours" type="number" step="0.1" min="0" max="24" class="form-control" value="{{profile.donor.harvest_hours}}">
+        </div>
+        <div class="col-md-4">
+          <label>HLA Match Index (%)</label>
+          <input name="hla_match" type="number" step="0.1" min="0" max="100" class="form-control" value="{{profile.donor.hla_match}}">
+        </div>
+        <div class="col-md-4">
+          <label>Antibodies / PRA (%)</label>
+          <input name="antibodies" type="number" step="0.1" min="0" max="100" class="form-control" value="{{profile.donor.antibodies}}">
+        </div>
+        <div class="col-md-4">
+          <label>Medical History Risk (0–100)</label>
+          <input name="medical_history" type="number" step="0.1" min="0" max="100" class="form-control" value="{{profile.donor.medical_history}}">
+        </div>
+        {% endif %}
+      {% elif current_user.role=='Recipient' and profile.recipient %}
+        {% if profile.recipient.organ == 'Heart' %}
+          {% set hp = profile.recipient.heart_profile %}
+          <div class="col-md-3">
+            <label>Weight (kg)</label>
+            <input name="weight" type="number" step="0.1" min="25" max="200" class="form-control" value="{{profile.recipient.weight}}">
+          </div>
+          <div class="col-md-3">
+            <label>Height (cm)</label>
+            <input name="recipient_height" type="number" step="0.1" min="120" max="220" class="form-control" value="{{hp.height_cm if hp else 168.0}}">
+          </div>
+          <div class="col-md-3">
+            <label>PVR (Wood Units)</label>
+            <input name="recipient_pvr" type="number" step="0.1" min="0" max="15" class="form-control" value="{{hp.pvr if hp else 2.4}}">
+          </div>
+          <div class="col-md-3">
+            <label>Heart Urgency</label>
+            <select name="recipient_urgency" class="form-select">
+              {% for u in ['Status 1','Status 2','Status 3','Status 4','Status 5','Status 6'] %}<option {% if hp and hp.heart_urgency==u %}selected{% endif %}>{{u}}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label>DSA Status</label>
+            <select name="recipient_dsa_status" class="form-select">
+              {% for dsa in ['Negative','Low-level positive','High-level positive'] %}<option {% if hp and hp.dsa_status==dsa %}selected{% endif %}>{{dsa}}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label>Crossmatch Result</label>
+            <select name="crossmatch_result" class="form-select">
+              {% for cm in ['Pending','Negative','Positive'] %}<option {% if hp and hp.crossmatch_result==cm %}selected{% endif %}>{{cm}}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label>Waitlist Days</label>
+            <input name="waiting_days" type="number" min="0" max="3650" class="form-control" value="{{profile.recipient.waiting_days}}">
+          </div>
+        {% else %}
+        <div class="col-md-3">
+          <label>Weight (kg)</label>
+          <input name="weight" type="number" step="0.1" min="25" max="200" class="form-control" value="{{profile.recipient.weight}}">
+        </div>
+        <div class="col-md-3">
+          <label>BMI</label>
+          <input name="bmi" type="number" step="0.1" min="10" max="60" class="form-control" value="{{profile.recipient.bmi}}">
+        </div>
+        <div class="col-md-3">
+          <label>Urgency</label>
+          <select name="urgency" class="form-select">
+            {% for u in ['Normal','Urgent','Critical'] %}
+              <option {% if profile.recipient.urgency==u %}selected{% endif %}>{{u}}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label>Diagnosis Stage</label>
+          <select name="diagnosis_result" class="form-select">
+            {% for ds in ['CKD Stage 4','CKD Stage 5','ESRD'] %}<option {% if profile.recipient.diagnosis_result==ds %}selected{% endif %}>{{ds}}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label>Biological Markers / Creatinine</label>
+          <input name="biological_markers" type="number" step="0.1" min="0.5" max="15" class="form-control" value="{{profile.recipient.biological_markers}}">
+        </div>
+        <div class="col-md-4">
+          <label>Waitlist Days</label>
+          <input name="waiting_days" type="number" min="0" max="3650" class="form-control" value="{{profile.recipient.waiting_days}}">
+        </div>
+        <div class="col-md-4">
+          <label>Medical History Risk (0–100)</label>
+          <input name="medical_history" type="number" step="0.1" min="0" max="100" class="form-control" value="{{profile.recipient.medical_history}}">
+        </div>
+        {% endif %}
+      {% endif %}
+
+      <!-- Medical Report File & Summary Section -->
+      {% set d_or_r = profile.donor if profile.donor else profile.recipient %}
+      <div class="col-12 mt-4 p-3 rounded-3" style="background:#f8fafc; border:1px solid #e2e8f0;">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <label class="fw-bold text-dark mb-0">
+            <i class="bi bi-file-earmark-medical-fill text-danger me-1"></i> Medical Diagnostic Report
+          </label>
+          <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Doctor Pre-Transplant Review</span>
+        </div>
+        <p class="small text-muted mb-2">
+          Upload or update your official medical report (HLA crossmatch, tissue typing, serology, lab tests). The attending doctor will inspect this file before approving organ transplant.
+        </p>
+
+        {% if d_or_r and d_or_r.medical_report_file %}
+          <div class="d-flex align-items-center gap-2 mb-3 p-2 bg-white rounded border">
+            <i class="bi bi-file-earmark-check-fill text-success fs-5"></i>
+            <div class="flex-grow-1">
+              <div class="small fw-semibold text-dark">Current Attached File: {{d_or_r.medical_report_file}}</div>
+              <small class="text-muted">Available for doctor verification</small>
+            </div>
+            <a href="/medical-reports/{{d_or_r.medical_report_file}}" target="_blank" class="btn btn-sm btn-outline-primary">
+              <i class="bi bi-eye"></i> View Current Report <i class="bi bi-box-arrow-up-right ms-1"></i>
+            </a>
+          </div>
+        {% else %}
+          <div class="alert alert-warning py-2 px-3 small mb-2">
+            <i class="bi bi-exclamation-circle me-1"></i> No medical report attached yet. Please upload your certified medical report below.
+          </div>
+        {% endif %}
+
+        <div class="row g-2">
+          <div class="col-md-6">
+            <label class="small fw-semibold text-secondary mb-1">Upload New / Replacement Document</label>
+            <input type="file" name="medical_report" class="form-control" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.txt">
+            <small class="text-muted d-block mt-1">Accepted formats: PDF, PNG, JPG, DOCX, TXT</small>
+          </div>
+          <div class="col-md-6">
+            <label class="small fw-semibold text-secondary mb-1">Clinical Summary / Diagnosis Notes</label>
+            <textarea name="medical_report_summary" class="form-control" rows="2" placeholder="e.g. Crossmatch negative, normal renal function, viral serology non-reactive">{{(d_or_r.medical_report_summary if d_or_r else '') or ''}}</textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin Identity Document Section (Private Storage) -->
+      <div class="col-12 mt-3 p-3 rounded-3" style="background:#f8fafc; border:1px solid #cbd5e1;">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <label class="fw-bold text-dark mb-0">
+            <i class="bi bi-person-vcard-fill text-success me-1"></i> Identity Verification Document (Admin Review)
+          </label>
+          <span class="badge bg-success-subtle text-success border border-success-subtle">Private Protected Storage</span>
+        </div>
+        {% if profile.identity_document_file %}
+          <div class="d-flex align-items-center justify-content-between p-2 bg-white rounded border mb-2">
+            <span class="small fw-semibold"><i class="bi bi-lock-fill text-success me-1"></i> Uploaded: {{ profile.identity_document_file }}</span>
+            <a href="/verification-documents/{{ current_user.id }}/identity" target="_blank" class="btn btn-sm btn-outline-success">View My Identity Proof</a>
+          </div>
+        {% endif %}
+        <input type="file" name="identity_document" class="form-control" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.txt">
+        <small class="text-muted">Upload/resubmit Government Photo ID proof for Administrator identity verification.</small>
+      </div>
+    {% elif current_user.role=='Doctor' %}
+      <div class="col-md-6">
+        <label>Hospital / Medical Institution</label>
+        <input name="hospital" class="form-control" value="{{current_user.hospital or ''}}">
+      </div>
+      <div class="col-md-6">
+        <label>Medical Council / License ID</label>
+        <input name="hospital_registration" class="form-control" value="{{profile.hospital_registration or ''}}">
+      </div>
+      <div class="col-md-6">
+        <label>Clinical Specialization</label>
+        <input name="specialization" class="form-control" value="{{profile.specialization or ''}}">
+      </div>
+      <div class="col-md-6">
+        <label>Medical Qualifications</label>
+        <input name="qualifications" class="form-control" value="{{profile.qualifications or ''}}">
+      </div>
+      <div class="col-12 mt-3 p-3 rounded-3" style="background:#f8fafc; border:1px solid #cbd5e1;">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <label class="fw-bold text-dark mb-0">
+            <i class="bi bi-award-fill text-primary me-1"></i> Specialization &amp; Professional Registration Proof Certificate
+          </label>
+          <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Private Protected Storage</span>
+        </div>
+        {% if profile.professional_certificate_file %}
+          <div class="d-flex align-items-center justify-content-between p-2 bg-white rounded border mb-2">
+            <span class="small fw-semibold"><i class="bi bi-lock-fill text-primary me-1"></i> Uploaded: {{ profile.professional_certificate_file }}</span>
+            <a href="/verification-documents/{{ current_user.id }}/certificate" target="_blank" class="btn btn-sm btn-outline-primary">View My Certificate</a>
+          </div>
+        {% endif %}
+        <input type="file" name="doctor_certificate" class="form-control" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.txt">
+        <small class="text-muted">Upload/resubmit Medical Council Registration Certificate or Specialization degree proof for Admin verification.</small>
+      </div>
+    {% elif current_user.role=='Hospital' %}
+      <div class="col-md-8">
+        <label>Hospital name</label>
+        <input name="hospital" class="form-control" value="{{current_user.hospital or ''}}">
+      </div>
+    {% endif %}
+
+    <div class="col-12 mt-3">
+      <button class="btn btn-primary"><i class="bi bi-save me-1"></i> Save changes</button>
+    </div>
+  </form>
+</div>
+
+<div class="disclaimer">
+  <i class="bi bi-shield-check"></i> Verification status: {{profile.verification_status}} · Account status: {{profile.account_status}}
+</div>
+{% endblock %}

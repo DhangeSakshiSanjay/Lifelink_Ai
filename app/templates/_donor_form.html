@@ -1,0 +1,93 @@
+<div class="col-md-6"><label>Name</label><input required name="name" class="form-control"
+    value="{{ donor.name if donor is defined else '' }}"></div>
+<div class="col-md-3"><label>Organ</label><select name="organ" class="form-select donor-organ-select">{% for o in organs %}<option {% if
+      donor is defined and donor.organ==o %}selected{% endif %}>{{o}}</option>{% endfor %}</select></div>
+<div class="col-md-3"><label>Blood group</label><select name="blood_group" class="form-select">{% for b in blood %}
+    <option {% if donor is defined and donor.blood_group==b %}selected{% endif %}>{{b}}</option>{% endfor %}</select>
+</div>
+<div class="col-md-3"><label>Age</label><input required type="number" min="18" max="100" name="age" class="form-control"
+    value="{{ donor.age if donor is defined else '' }}"></div>
+<div class="col-md-3"><label>Weight (kg)</label><input type="number" step="0.1" min="30" max="180" name="weight" class="form-control"
+    value="{{ donor.weight if donor is defined and donor.weight is not none else 65.0 }}"></div>
+
+<div class="col-12 kidney-donor-section" {% if donor is defined and donor.organ=='Heart' %}style="display:none"{% endif %}>
+  <div class="row g-3">
+    <div class="col-md-4"><label>HLA %</label><input type="number" min="0" max="100" name="hla_match"
+        class="form-control" value="{{ donor.hla_match if donor is defined else 88 }}" {% if donor is defined and donor.organ=='Heart' %}disabled{% endif %}></div>
+    <div class="col-md-4"><label>Antibodies %</label><input type="number" min="0" max="100" name="antibodies"
+        class="form-control" value="{{ donor.antibodies if donor is defined else 10 }}" {% if donor is defined and donor.organ=='Heart' %}disabled{% endif %}></div>
+    <div class="col-md-4"><label>Medical history %</label><input type="number" min="0" max="100"
+        name="medical_history" class="form-control" value="{{ donor.medical_history if donor is defined else 12 }}" {% if donor is defined and donor.organ=='Heart' %}disabled{% endif %}></div>
+    <div class="col-md-4"><label>Medical Approval</label><select name="medical_approval" class="form-select" {% if donor is defined and donor.organ=='Heart' %}disabled{% endif %}>
+        <option value="Yes" {% if donor is not defined or donor.medical_approval!='No' %}selected{% endif %}>Yes</option>
+        <option value="No" {% if donor is defined and donor.medical_approval=='No' %}selected{% endif %}>No</option>
+      </select></div>
+    <div class="col-md-4"><label>Organ Health Score (0-1)</label><input type="number" step="0.01" min="0" max="1" name="organ_health_score" class="form-control"
+        value="{{ donor.organ_health_score if donor is defined and donor.organ_health_score is not none else 0.85 }}" {% if donor is defined and donor.organ=='Heart' %}disabled{% endif %}></div>
+    <div class="col-md-4"><label>Condition Alert</label><select name="organ_condition_alert" class="form-select" {% if donor is defined and donor.organ=='Heart' %}disabled{% endif %}>
+        <option value="Normal" {% if donor is not defined or donor.organ_condition_alert!='Critical' %}selected{% endif %}>Normal</option>
+        <option value="Critical" {% if donor is defined and donor.organ_condition_alert=='Critical' %}selected{% endif %}>Critical</option>
+      </select></div>
+  </div>
+</div>
+
+{% set hp = donor.heart_profile if (donor is defined and donor.heart_profile) else none %}
+<div class="col-12 heart-donor-section" {% if donor is not defined or donor.organ!='Heart' %}style="display:none"{% endif %}>
+  <div class="row g-3">
+    <div class="col-md-3"><label>Biological Sex</label><select name="donor_gender" class="form-select" {% if donor is not defined or donor.organ!='Heart' %}disabled{% endif %}>
+        <option value="Male" {% if not hp or hp.gender=='Male' %}selected{% endif %}>Male</option>
+        <option value="Female" {% if hp and hp.gender=='Female' %}selected{% endif %}>Female</option>
+      </select></div>
+    <div class="col-md-3"><label>Height (cm)</label><input type="number" step="0.1" min="120" max="220" name="donor_height" class="form-control"
+        value="{{ hp.height_cm if hp else 175.0 }}" {% if donor is not defined or donor.organ!='Heart' %}disabled{% endif %}></div>
+    <div class="col-md-3"><label>LVEF (%)</label><input type="number" step="0.1" min="10" max="85" name="donor_lvef" class="form-control"
+        value="{{ hp.lvef if hp else 58.0 }}" {% if donor is not defined or donor.organ!='Heart' %}disabled{% endif %}></div>
+    <div class="col-md-3"><label>RV Function</label><select name="donor_rv_function" class="form-select" {% if donor is not defined or donor.organ!='Heart' %}disabled{% endif %}>
+        {% for rv in ['Normal','Mild dysfunction','Moderate dysfunction','Severe dysfunction'] %}
+        <option value="{{rv}}" {% if hp and hp.rv_function==rv %}selected{% endif %}>{{rv}}</option>{% endfor %}
+      </select></div>
+    <div class="col-md-4"><label>Infection Status</label><select name="donor_infection_status" class="form-select" {% if donor is not defined or donor.organ!='Heart' %}disabled{% endif %}>
+        {% for inf in ['No active infection','Treatable infection','Active high-risk infection'] %}
+        <option value="{{inf}}" {% if hp and hp.infection_status==inf %}selected{% endif %}>{{inf}}</option>{% endfor %}
+      </select></div>
+    <div class="col-md-4"><label>Coronary Status</label><select name="donor_coronary_status" class="form-select" {% if donor is not defined or donor.organ!='Heart' %}disabled{% endif %}>
+        {% for cor in ['No known significant disease','Mild non-obstructive disease','Significant coronary disease'] %}
+        <option value="{{cor}}" {% if hp and hp.coronary_status==cor %}selected{% endif %}>{{cor}}</option>{% endfor %}
+      </select></div>
+    <div class="col-md-4"><label>Cardiac Arrest History</label><select name="donor_cardiac_arrest_history" class="form-select" {% if donor is not defined or donor.organ!='Heart' %}disabled{% endif %}>
+        {% for ca in ['None','Brief, resolved','Prolonged or recurrent'] %}
+        <option value="{{ca}}" {% if hp and hp.cardiac_arrest_history==ca %}selected{% endif %}>{{ca}}</option>{% endfor %}
+      </select></div>
+    <div class="col-md-4"><label>Medical Approval</label><select name="medical_approval" class="form-select" {% if donor is not defined or donor.organ!='Heart' %}disabled{% endif %}>
+        <option value="Yes" {% if donor is not defined or donor.medical_approval!='No' %}selected{% endif %}>Yes</option>
+        <option value="No" {% if donor is defined and donor.medical_approval=='No' %}selected{% endif %}>No</option>
+      </select></div>
+    <div class="col-md-8"><label>HLA Alleles (optional)</label><input name="donor_hla_type" class="form-control"
+        value="{{ hp.hla_type if (hp and hp.hla_type) else '' }}" placeholder="A*26:01; A*11:01; B*35:01; DRB1*07:01" {% if donor is not defined or donor.organ!='Heart' %}disabled{% endif %}></div>
+  </div>
+</div>
+
+<div class="col-md-6"><label>Location</label><input required name="location" placeholder="Pune" class="form-control"
+    value="{{ donor.location if donor is defined else '' }}"></div>
+<div class="col-md-3"><label>Harvest hours</label><input type="number" step="0.1" name="harvest_hours"
+    value="{{ donor.harvest_hours if donor is defined else 1.0 }}" class="form-control"></div>{% if donor is defined %}
+<div class="col-12"><label>Status</label><select name="status" class="form-select">
+    <option {% if donor.status=='Available' %}selected{% endif %}>Available</option>
+    <option {% if donor.status=='Unavailable' %}selected{% endif %}>Unavailable</option>
+    <option {% if donor.status=='Reserved' %}selected{% endif %}>Reserved</option>
+  </select></div>{% endif %}{% if donor is not defined %}<div class="col-12"><button class="btn btn-primary">Save
+    donor</button></div>{% endif %}
+<script>
+  document.querySelectorAll('.donor-organ-select').forEach(sel => {
+    const sync = () => {
+      const form = sel.closest('form');
+      if (!form) return;
+      const isHeart = sel.value === 'Heart';
+      const k = form.querySelector('.kidney-donor-section');
+      const h = form.querySelector('.heart-donor-section');
+      if (k) { k.style.display = isHeart ? 'none' : ''; k.querySelectorAll('input,select').forEach(el => el.disabled = isHeart); }
+      if (h) { h.style.display = isHeart ? '' : 'none'; h.querySelectorAll('input,select').forEach(el => el.disabled = !isHeart); }
+    };
+    sel.addEventListener('change', sync);
+  });
+</script>

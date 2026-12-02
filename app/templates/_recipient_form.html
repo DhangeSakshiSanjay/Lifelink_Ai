@@ -1,0 +1,84 @@
+<div class="col-md-6"><label>Name</label><input required name="name" class="form-control"
+    value="{{ recipient.name if recipient is defined else '' }}"></div>
+<div class="col-md-3"><label>Organ</label><select name="organ" class="form-select recip-organ-select">{% for o in organs %}<option {% if
+      recipient is defined and recipient.organ==o %}selected{% endif %}>{{o}}</option>{% endfor %}</select></div>
+<div class="col-md-3"><label>Blood group</label><select name="blood_group" class="form-select">{% for b in blood %}
+    <option {% if recipient is defined and recipient.blood_group==b %}selected{% endif %}>{{b}}</option>{% endfor %}
+    %}</select></div>
+<div class="col-md-3"><label>Age</label><input required type="number" min="18" max="100" name="age" class="form-control"
+    value="{{ recipient.age if recipient is defined else '' }}"></div>
+<div class="col-md-3"><label>Weight (kg)</label><input type="number" step="0.1" min="25" max="200" name="weight" class="form-control"
+    value="{{ recipient.weight if recipient is defined and recipient.weight is not none else 65.0 }}"></div>
+
+<div class="col-12 kidney-recip-section" {% if recipient is defined and recipient.organ=='Heart' %}style="display:none"{% endif %}>
+  <div class="row g-3">
+    <div class="col-md-3"><label>BMI</label><input type="number" step="0.1" min="10" max="60" name="bmi" class="form-control"
+        value="{{ recipient.bmi if recipient is defined and recipient.bmi is not none else 22.7 }}" {% if recipient is defined and recipient.organ=='Heart' %}disabled{% endif %}></div>
+    <div class="col-md-3"><label>Diagnosis</label><select name="diagnosis_result" class="form-select" {% if recipient is defined and recipient.organ=='Heart' %}disabled{% endif %}>{% for diag in ['CKD Stage 4','CKD Stage 5','ESRD'] %}<option {% if recipient is defined and recipient.diagnosis_result==diag %}selected{% elif recipient is not defined and diag=='CKD Stage 5' %}selected{% endif %}>{{diag}}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label>Biological Markers</label><input type="number" step="0.01" min="0" max="20" name="biological_markers" class="form-control"
+        value="{{ recipient.biological_markers if recipient is defined and recipient.biological_markers is not none else 3.5 }}" {% if recipient is defined and recipient.organ=='Heart' %}disabled{% endif %}></div>
+    <div class="col-md-3"><label>Urgency</label><select name="urgency" class="form-select" {% if recipient is defined and recipient.organ=='Heart' %}disabled{% endif %}>{% for u in
+        ['Routine','Normal','Urgent','Critical'] %}<option {% if recipient is defined and recipient.urgency==u %}selected{%
+          elif recipient is not defined and u=='Normal' %}selected{% endif %}>{{u}}</option>{% endfor %}</select></div>
+    <div class="col-md-4"><label>HLA %</label><input type="number" min="0" max="100" name="hla_match"
+        class="form-control" value="{{ recipient.hla_match if recipient is defined else 85 }}" {% if recipient is defined and recipient.organ=='Heart' %}disabled{% endif %}></div>
+    <div class="col-md-4"><label>Antibodies %</label><input type="number" min="0" max="100" name="antibodies"
+        class="form-control" value="{{ recipient.antibodies if recipient is defined else 15 }}" {% if recipient is defined and recipient.organ=='Heart' %}disabled{% endif %}></div>
+    <div class="col-md-4"><label>Medical history %</label><input type="number" min="0" max="100"
+        name="medical_history" class="form-control" value="{{ recipient.medical_history if recipient is defined else 18 }}" {% if recipient is defined and recipient.organ=='Heart' %}disabled{% endif %}></div>
+  </div>
+</div>
+
+{% set hp = recipient.heart_profile if (recipient is defined and recipient.heart_profile) else none %}
+<div class="col-12 heart-recip-section" {% if recipient is not defined or recipient.organ!='Heart' %}style="display:none"{% endif %}>
+  <div class="row g-3">
+    <div class="col-md-3"><label>Biological Sex</label><select name="recipient_gender" class="form-select" {% if recipient is not defined or recipient.organ!='Heart' %}disabled{% endif %}>
+        <option value="Male" {% if not hp or hp.gender=='Male' %}selected{% endif %}>Male</option>
+        <option value="Female" {% if hp and hp.gender=='Female' %}selected{% endif %}>Female</option>
+      </select></div>
+    <div class="col-md-3"><label>Height (cm)</label><input type="number" step="0.1" min="120" max="220" name="recipient_height" class="form-control"
+        value="{{ hp.height_cm if hp else 168.0 }}" {% if recipient is not defined or recipient.organ!='Heart' %}disabled{% endif %}></div>
+    <div class="col-md-3"><label>PVR (Wood Units)</label><input type="number" step="0.1" min="0" max="15" name="recipient_pvr" class="form-control"
+        value="{{ hp.pvr if hp else 2.4 }}" {% if recipient is not defined or recipient.organ!='Heart' %}disabled{% endif %}></div>
+    <div class="col-md-3"><label>Heart Urgency Status</label><select name="recipient_urgency" class="form-select" {% if recipient is not defined or recipient.organ!='Heart' %}disabled{% endif %}>
+        {% for u in ['Status 1','Status 2','Status 3','Status 4','Status 5','Status 6'] %}
+        <option value="{{u}}" {% if hp and hp.heart_urgency==u %}selected{% elif not hp and u=='Status 4' %}selected{% endif %}>{{u}}</option>{% endfor %}
+      </select></div>
+    <div class="col-md-4"><label>DSA Status</label><select name="recipient_dsa_status" class="form-select" {% if recipient is not defined or recipient.organ!='Heart' %}disabled{% endif %}>
+        {% for dsa in ['Negative','Low-level positive','High-level positive'] %}
+        <option value="{{dsa}}" {% if hp and hp.dsa_status==dsa %}selected{% endif %}>{{dsa}}</option>{% endfor %}
+      </select></div>
+    <div class="col-md-4"><label>Crossmatch Result</label><select name="crossmatch_result" class="form-select" {% if recipient is not defined or recipient.organ!='Heart' %}disabled{% endif %}>
+        <option value="Pending" {% if not hp or hp.crossmatch_result=='Pending' %}selected{% endif %}>Pending</option>
+        <option value="Negative" {% if hp and hp.crossmatch_result=='Negative' %}selected{% endif %}>Negative</option>
+        <option value="Positive" {% if hp and hp.crossmatch_result=='Positive' %}selected{% endif %}>Positive</option>
+      </select></div>
+    <div class="col-md-4"><label>HLA Alleles (optional)</label><input name="recipient_hla_type" class="form-control"
+        value="{{ hp.hla_type if (hp and hp.hla_type) else '' }}" placeholder="A*24:02; B*44:02; DRB1*07:01" {% if recipient is not defined or recipient.organ!='Heart' %}disabled{% endif %}></div>
+  </div>
+</div>
+
+<div class="col-md-5"><label>Waiting days</label><input required type="number" min="0" name="waiting_days"
+    class="form-control" value="{{ recipient.waiting_days if recipient is defined else 0 }}"></div>
+<div class="col-md-7"><label>Hospital / location</label><input required name="location" class="form-control"
+    value="{{ recipient.location if recipient is defined else '' }}"></div>{% if recipient is defined %}<div
+  class="col-md-4"><label>Status</label><select name="status" class="form-select">
+    <option {% if recipient.status=='Waiting' %}selected{% endif %}>Waiting</option>
+    <option {% if recipient.status=='Matched' %}selected{% endif %}>Matched</option>
+    <option {% if recipient.status=='Closed' %}selected{% endif %}>Closed</option>
+  </select></div>{% endif %}{% if recipient is not defined %}<div class="col-12"><button class="btn btn-primary">Save
+    recipient</button></div>{% endif %}
+<script>
+  document.querySelectorAll('.recip-organ-select').forEach(sel => {
+    const sync = () => {
+      const form = sel.closest('form');
+      if (!form) return;
+      const isHeart = sel.value === 'Heart';
+      const k = form.querySelector('.kidney-recip-section');
+      const h = form.querySelector('.heart-recip-section');
+      if (k) { k.style.display = isHeart ? 'none' : ''; k.querySelectorAll('input,select').forEach(el => el.disabled = isHeart); }
+      if (h) { h.style.display = isHeart ? '' : 'none'; h.querySelectorAll('input,select').forEach(el => el.disabled = !isHeart); }
+    };
+    sel.addEventListener('change', sync);
+  });
+</script>

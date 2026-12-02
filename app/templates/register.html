@@ -1,0 +1,469 @@
+{% extends 'base.html' %}
+{% block title %}Register · LifeLink-AI{% endblock %}
+{% block content %}
+<div class="login-page">
+  <div class="login-side">
+    <div class="brand"><span class="logo-heart">♥</span> LIFELINK<span>-AI</span></div>
+    <div class="login-quote">
+      <div class="eyebrow">SECURE REGISTRATION</div>
+      <h1>Create your<br>LifeLink-AI<br>profile.</h1>
+      <p>Choose your role. Donor and Patient medical reports are securely verified before clinical matching and
+        transplant authorization.</p>
+    </div>
+  </div>
+  <div class="login-main">
+    <div class="login-card register-card">
+      <div class="mobile-brand brand dark">♥ LIFELINK-AI</div>
+      <div class="eyebrow">NEW ACCOUNT</div>
+      <h2>Register</h2>
+      <p class="muted">Donor, Patient/Recipient and Hospital registration with clinical parameters.</p>
+
+      <form method="post" id="registerForm" enctype="multipart/form-data">
+        <label>Register as</label>
+        <select class="form-select" name="role" id="role" required>
+          <option value="">Select role</option>
+          <option value="Donor">Donor</option>
+          <option value="Recipient">Patient / Recipient</option>
+          <option value="Hospital">Hospital</option>
+          <option value="Doctor">Doctor</option>
+        </select>
+
+        <div class="row g-3 mt-1">
+          <div class="col-md-6">
+            <label>Full name / contact person</label>
+            <input required name="name" class="form-control" placeholder="e.g. Rahul Sharma">
+          </div>
+          <div class="col-md-6">
+            <label>Email</label>
+            <input required name="email" type="email" class="form-control" placeholder="user@example.com">
+          </div>
+          <div class="col-md-6">
+            <label>Password</label>
+            <input required name="password" type="password" minlength="8" class="form-control"
+              placeholder="At least 8 characters">
+          </div>
+          <div class="col-md-6">
+            <label>Phone</label>
+            <input required name="phone" class="form-control" placeholder="+91 9876543210">
+          </div>
+          <div class="col-md-6">
+            <label>Government ID / reference</label>
+            <input required name="government_id" class="form-control" placeholder="Aadhaar / Voter ID / ABHA">
+          </div>
+          <div class="col-md-6">
+            <label>City / Address</label>
+            <input required name="address" class="form-control" placeholder="e.g. Pune, Maharashtra">
+          </div>
+        </div>
+
+        <div id="hospitalFields" class="role-fields mt-3">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label>Hospital name</label>
+              <input name="hospital" class="form-control" data-req="Hospital" placeholder="e.g. Sanjivani Medical Center">
+            </div>
+            <div class="col-md-6">
+              <label>Hospital registration / license reference</label>
+              <input name="hospital_registration" class="form-control" data-req="Hospital" placeholder="NABH / State License #">
+            </div>
+            <div class="col-md-6">
+              <label>Hospital District (Maharashtra)</label>
+              <select name="hospital_city" class="form-select" data-req="Hospital">
+                <option value="">Select district</option>
+                {% for d in (districts or []) %}
+                <option value="{{ d }}">{{ d }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label>Emergency Contact / Transplant Unit Code</label>
+              <input name="unit_code" class="form-control" data-req="Hospital" placeholder="e.g. TRANSPLANT-ICU-01">
+            </div>
+          </div>
+        </div>
+
+        <div id="doctorFields" class="role-fields mt-3">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label>Hospital / Medical Institution Name</label>
+              <input name="hospital" class="form-control" data-req="Doctor" placeholder="e.g. Sahyadri Transplant Center">
+            </div>
+            <div class="col-md-6">
+              <label>Medical Council / Doctor License ID</label>
+              <input name="hospital_registration" class="form-control" data-req="Doctor" placeholder="e.g. MMC-2024-88412">
+            </div>
+            <div class="col-md-6">
+              <label>Clinical Specialization</label>
+              <input name="specialization" class="form-control" data-req="Doctor" placeholder="e.g. Transplant Nephrology / Cardiology">
+            </div>
+            <div class="col-md-6">
+              <label>Medical Qualifications</label>
+              <input name="qualifications" class="form-control" data-req="Doctor" placeholder="e.g. MBBS, MD, DM (Nephrology)">
+            </div>
+            <div class="col-12 p-3 rounded-3" style="background: #f8fafc; border: 1px dashed #cbd5e1;">
+              <label class="fw-bold text-primary mb-1">
+                <i class="bi bi-award-fill me-1"></i> Specialization &amp; Professional Registration Proof Certificate
+              </label>
+              <p class="small text-secondary mb-2">Upload your Medical Council registration certificate, specialization board proof, or degree document for Admin verification (stored in private protected storage).</p>
+              <input type="file" name="doctor_certificate" class="form-control" data-req="Doctor" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.txt">
+            </div>
+          </div>
+        </div>
+
+        <div id="personFields" class="role-fields mt-3">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label>Age</label>
+              <input name="age" type="number" min="18" max="100" value="28" class="form-control" data-req="Person">
+            </div>
+            <div class="col-md-4">
+              <label>Blood group</label>
+              <select name="blood_group" class="form-select" data-req="Person">
+                <option value="">Select</option>
+                <option>O+</option>
+                <option>O-</option>
+                <option>A+</option>
+                <option>A-</option>
+                <option>B+</option>
+                <option>B-</option>
+                <option>AB+</option>
+                <option>AB-</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label>Organ</label>
+              <select name="organ" id="organSelect" class="form-select" data-req="Person">
+                <option value="Kidney" selected>Kidney</option>
+                <option value="Heart">Heart</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label>Location / District</label>
+              <input name="location" list="mhDistricts" class="form-control" data-req="Person" placeholder="e.g. Nashik / Mumbai / Pune">
+              <datalist id="mhDistricts">
+                {% for d in (districts or []) %}<option value="{{ d }}">{% endfor %}
+              </datalist>
+            </div>
+            <div class="col-md-6">
+              <label>Weight (kg)</label>
+              <input name="weight" type="number" step="0.1" min="25" max="200" value="65.0" class="form-control" data-req="Person">
+            </div>
+
+            <!-- Donor-only clinical attributes (Kidney: preserved verbatim) -->
+            <div id="donorOnlyFields" class="col-12">
+              <div id="kidneyDonorFields" class="row g-3">
+                <div class="col-md-4">
+                  <label>Organ Health Score (0–1)</label>
+                  <input name="organ_health_score" type="number" step="0.01" min="0" max="1" class="form-control" data-req="KidneyDonor" placeholder="e.g. 0.85">
+                </div>
+                <div class="col-md-4">
+                  <label>Donor Medical Approval</label>
+                  <select name="medical_approval" class="form-select" data-req="KidneyDonor">
+                    <option value="">Select</option>
+                    <option value="Yes">Yes</option>
+                    <option value="No">No</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label>Organ Condition Alert</label>
+                  <select name="organ_condition_alert" class="form-select" data-req="KidneyDonor">
+                    <option value="">Select</option>
+                    <option value="Normal">Normal</option>
+                    <option value="Critical">Critical</option>
+                  </select>
+                </div>
+                <div class="col-md-3">
+                  <label>HLA Match / Tissue Index (%)</label>
+                  <input name="hla_match" type="number" step="0.1" min="0" max="100" class="form-control" data-req="KidneyDonor" placeholder="0–100 (e.g. 88)">
+                </div>
+                <div class="col-md-3">
+                  <label>Antibodies / PRA (%)</label>
+                  <input name="antibodies" type="number" step="0.1" min="0" max="100" class="form-control" data-req="KidneyDonor" placeholder="0–100 (e.g. 10)">
+                </div>
+                <div class="col-md-3">
+                  <label>Medical History Risk (0–100)</label>
+                  <input name="medical_history" type="number" step="0.1" min="0" max="100" class="form-control" data-req="KidneyDonor" placeholder="Lower = healthier (e.g. 12)">
+                </div>
+                <div class="col-md-3">
+                  <label>Harvest Hours Elapsed (hr)</label>
+                  <input name="harvest_hours" type="number" step="0.1" min="0" max="24" class="form-control" data-req="KidneyDonor" placeholder="0–24 (e.g. 2.0)">
+                </div>
+              </div>
+
+              <!-- Heart Donor-only clinical attributes -->
+              <div id="heartDonorFields" class="row g-3" style="display:none;">
+                <div class="col-md-4">
+                  <label>Donor Biological Sex</label>
+                  <select name="donor_gender" class="form-select" data-req="HeartDonor">
+                    <option value="">Select</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label>Height (cm)</label>
+                  <input name="donor_height" type="number" step="0.1" min="120" max="220" class="form-control" data-req="HeartDonor" placeholder="e.g. 175.0">
+                </div>
+                <div class="col-md-4">
+                  <label>Predicted Heart Mass (g, optional)</label>
+                  <input name="donor_predicted_heart_mass" type="number" step="0.1" min="80" max="400" class="form-control" data-req="HeartDonor" data-optional="true" placeholder="Auto-calculated if blank">
+                </div>
+                <div class="col-md-4">
+                  <label>Donor LVEF (%)</label>
+                  <input name="donor_lvef" type="number" step="0.1" min="10" max="85" class="form-control" data-req="HeartDonor" placeholder="e.g. 58.0 (>=50% target)">
+                </div>
+                <div class="col-md-4">
+                  <label>Donor RV Function</label>
+                  <select name="donor_rv_function" class="form-select" data-req="HeartDonor">
+                    <option value="">Select</option>
+                    <option value="Normal">Normal</option>
+                    <option value="Mild dysfunction">Mild dysfunction</option>
+                    <option value="Moderate dysfunction">Moderate dysfunction</option>
+                    <option value="Severe dysfunction">Severe dysfunction</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label>Donor Medical Approval</label>
+                  <select name="medical_approval" class="form-select" data-req="HeartDonor">
+                    <option value="">Select</option>
+                    <option value="Yes">Yes</option>
+                    <option value="No">No</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label>Donor Infection Status</label>
+                  <select name="donor_infection_status" class="form-select" data-req="HeartDonor">
+                    <option value="">Select</option>
+                    <option value="No active infection">No active infection</option>
+                    <option value="Treatable infection">Treatable infection</option>
+                    <option value="Active high-risk infection">Active high-risk infection</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label>Donor Coronary Status</label>
+                  <select name="donor_coronary_status" class="form-select" data-req="HeartDonor">
+                    <option value="">Select</option>
+                    <option value="No known significant disease">No known significant disease</option>
+                    <option value="Mild non-obstructive disease">Mild non-obstructive disease</option>
+                    <option value="Significant coronary disease">Significant coronary disease</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label>Cardiac Arrest History</label>
+                  <select name="donor_cardiac_arrest_history" class="form-select" data-req="HeartDonor">
+                    <option value="None" selected>None / Not reported</option>
+                    <option value="Brief, resolved">Brief, resolved</option>
+                    <option value="Prolonged or recurrent">Prolonged or recurrent</option>
+                  </select>
+                </div>
+                <div class="col-md-8">
+                  <label>Donor HLA Typing (optional alleles)</label>
+                  <input name="donor_hla_type" class="form-control" data-req="HeartDonor" data-optional="true" placeholder="e.g. A*26:01; A*11:01; B*35:01; B*44:02; DRB1*16:01; DRB1*07:01">
+                </div>
+                <div class="col-md-4">
+                  <label>Procurement / Harvest Elapsed (hr)</label>
+                  <input name="harvest_hours" type="number" step="0.1" min="0" max="12" class="form-control" data-req="HeartDonor" placeholder="e.g. 1.0 (<=4h window)">
+                </div>
+              </div>
+            </div>
+
+            <!-- Recipient-only clinical attributes (Kidney: preserved verbatim) -->
+            <div id="recipientOnlyFields" class="col-12">
+              <div id="kidneyRecipientFields" class="row g-3">
+                <div class="col-md-4">
+                  <label>Urgency</label>
+                  <select name="urgency" class="form-select" data-req="KidneyRecipient">
+                    <option value="">Select</option>
+                    <option value="Normal">Normal</option>
+                    <option value="Urgent">Urgent</option>
+                    <option value="Critical">Critical</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label>Diagnosis Stage</label>
+                  <select name="diagnosis_result" class="form-select" data-req="KidneyRecipient">
+                    <option value="">Select</option>
+                    <option value="CKD Stage 4">CKD Stage 4</option>
+                    <option value="CKD Stage 5">CKD Stage 5</option>
+                    <option value="ESRD">ESRD</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label>BMI</label>
+                  <input name="bmi" type="number" step="0.1" min="10" max="60" class="form-control" data-req="KidneyRecipient" placeholder="10–60 (e.g. 22.5)">
+                </div>
+                <div class="col-md-4">
+                  <label>Biological Markers / Creatinine</label>
+                  <input name="biological_markers" type="number" step="0.1" min="0.5" max="15" class="form-control" data-req="KidneyRecipient" placeholder="0.5–15.0 (e.g. 4.2)">
+                </div>
+                <div class="col-md-4">
+                  <label>Waitlist Days Elapsed</label>
+                  <input name="waiting_days" type="number" min="0" max="3650" class="form-control" data-req="KidneyRecipient" placeholder="Days waiting (e.g. 120)">
+                </div>
+                <div class="col-md-4">
+                  <label>Medical History Risk (0–100)</label>
+                  <input name="medical_history" type="number" step="0.1" min="0" max="100" class="form-control" data-req="KidneyRecipient" placeholder="0–100 (e.g. 18)">
+                </div>
+              </div>
+
+              <!-- Heart Recipient-only clinical attributes -->
+              <div id="heartRecipientFields" class="row g-3" style="display:none;">
+                <div class="col-md-4">
+                  <label>Recipient Biological Sex</label>
+                  <select name="recipient_gender" class="form-select" data-req="HeartRecipient">
+                    <option value="">Select</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label>Height (cm)</label>
+                  <input name="recipient_height" type="number" step="0.1" min="120" max="220" class="form-control" data-req="HeartRecipient" placeholder="e.g. 168.0">
+                </div>
+                <div class="col-md-4">
+                  <label>Predicted Heart Mass (g, optional)</label>
+                  <input name="recipient_predicted_heart_mass" type="number" step="0.1" min="80" max="400" class="form-control" data-req="HeartRecipient" data-optional="true" placeholder="Auto-calculated if blank">
+                </div>
+                <div class="col-md-4">
+                  <label>UNOS / Heart Urgency Status</label>
+                  <select name="recipient_urgency" class="form-select" data-req="HeartRecipient">
+                    <option value="">Select</option>
+                    <option value="Status 1">Status 1 (Highest Urgency)</option>
+                    <option value="Status 2">Status 2</option>
+                    <option value="Status 3">Status 3</option>
+                    <option value="Status 4">Status 4</option>
+                    <option value="Status 5">Status 5</option>
+                    <option value="Status 6">Status 6</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label>Recipient DSA Status</label>
+                  <select name="recipient_dsa_status" class="form-select" data-req="HeartRecipient">
+                    <option value="">Select</option>
+                    <option value="Negative">Negative</option>
+                    <option value="Low-level positive">Low-level positive</option>
+                    <option value="High-level positive">High-level positive</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label>PVR (Wood Units)</label>
+                  <input name="recipient_pvr" type="number" step="0.1" min="0" max="15" class="form-control" data-req="HeartRecipient" placeholder="e.g. 2.4 (<=5.0 target)">
+                </div>
+                <div class="col-md-4">
+                  <label>Crossmatch Result (optional)</label>
+                  <select name="crossmatch_result" class="form-select" data-req="HeartRecipient" data-optional="true">
+                    <option value="Pending" selected>Pending Donor Crossmatch</option>
+                    <option value="Negative">Negative</option>
+                    <option value="Positive">Positive</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label>Waitlist Days Elapsed</label>
+                  <input name="waiting_days" type="number" min="0" max="3650" class="form-control" data-req="HeartRecipient" placeholder="Days waiting (e.g. 90)">
+                </div>
+                <div class="col-md-4">
+                  <label>Recipient HLA Typing (optional)</label>
+                  <input name="recipient_hla_type" class="form-control" data-req="HeartRecipient" data-optional="true" placeholder="e.g. A*24:02; B*44:02; DRB1*07:01">
+                </div>
+              </div>
+            </div>
+
+            <!-- Admin Identity Proof Upload (kept separate from Doctor medical reports) -->
+            <div class="col-12 mt-3 p-3 rounded-3" style="background: #f8fafc; border: 1px dashed #94a3b8;">
+              <label class="fw-bold text-dark mb-1">
+                <i class="bi bi-person-vcard-fill text-success me-1"></i> Identity Verification Document (Admin Review)
+              </label>
+              <p class="small text-secondary mb-2">Upload your Government Photo ID (Aadhaar / Passport / Voter ID / ABHA card) for Administrator identity verification. Stored privately and never shared publicly.</p>
+              <input type="file" name="identity_document" class="form-control" data-req="Person" data-optional="true"
+                accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.txt">
+            </div>
+
+            <!-- Medical Report Attachment Section (summary optional) -->
+            <div class="col-12 mt-3 p-3 rounded-3" style="background: #f1f5f9; border: 1px dashed #cbd5e1;">
+              <label class="fw-bold text-primary mb-1">
+                <i class="bi bi-file-earmark-medical-fill me-1"></i> Medical Report / Diagnostic File
+              </label>
+              <p class="small text-secondary mb-2">Upload your certified lab test report, HLA typing, blood crossmatch,
+                or imaging report. Doctors will inspect this document before transplant authorization.</p>
+              <input type="file" name="medical_report" class="form-control mb-2" data-req="Person"
+                accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.txt">
+
+              <label class="fw-bold text-secondary small mb-1">
+                <i class="bi bi-card-text me-1"></i> Medical Report Summary / Clinical Diagnosis Notes (Optional)
+              </label>
+              <textarea name="medical_report_summary" class="form-control" rows="2"
+                placeholder="Optional: e.g. Crossmatch negative, viral serology clear, cleared by nephrologist."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="register-note mt-3">
+          <i class="bi bi-shield-check"></i> Medical documents and registration records are verified by authorized
+          clinicians before transplant approval.
+        </div>
+
+        <button class="btn btn-primary btn-lg w-100 mt-3">
+          Submit Registration <i class="bi bi-arrow-right"></i>
+        </button>
+      </form>
+
+      <div class="text-center mt-3">
+        <a href="/login">Already registered? Sign in</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const role = document.getElementById('role');
+  const organSelect = document.getElementById('organSelect');
+  const h = document.getElementById('hospitalFields');
+  const doc = document.getElementById('doctorFields');
+  const p = document.getElementById('personFields');
+  const dOnly = document.getElementById('donorOnlyFields');
+  const rOnly = document.getElementById('recipientOnlyFields');
+  const kDonor = document.getElementById('kidneyDonorFields');
+  const hDonor = document.getElementById('heartDonorFields');
+  const kRecip = document.getElementById('kidneyRecipientFields');
+  const hRecip = document.getElementById('heartRecipientFields');
+
+  function toggle() {
+    const val = role.value;
+    const org = organSelect ? organSelect.value : 'Kidney';
+    const isHosp = val === 'Hospital';
+    const isDoc = val === 'Doctor';
+    const isDonor = val === 'Donor';
+    const isRecip = val === 'Recipient';
+    const isPerson = isDonor || isRecip;
+    const isHeart = org === 'Heart';
+
+    h.style.display = isHosp ? 'block' : 'none';
+    if (doc) doc.style.display = isDoc ? 'block' : 'none';
+    p.style.display = isPerson ? 'block' : 'none';
+    dOnly.style.display = isDonor ? 'block' : 'none';
+    rOnly.style.display = isRecip ? 'block' : 'none';
+    if (kDonor) kDonor.style.display = (isDonor && !isHeart) ? 'flex' : 'none';
+    if (hDonor) hDonor.style.display = (isDonor && isHeart) ? 'flex' : 'none';
+    if (kRecip) kRecip.style.display = (isRecip && !isHeart) ? 'flex' : 'none';
+    if (hRecip) hRecip.style.display = (isRecip && isHeart) ? 'flex' : 'none';
+
+    document.querySelectorAll('[data-req]').forEach(el => {
+      const group = el.getAttribute('data-req');
+      const active = (group === 'Hospital' && isHosp) ||
+                     (group === 'Doctor' && isDoc) ||
+                     (group === 'Person' && isPerson) ||
+                     (group === 'Donor' && isDonor) ||
+                     (group === 'Recipient' && isRecip) ||
+                     (group === 'KidneyDonor' && isDonor && !isHeart) ||
+                     (group === 'HeartDonor' && isDonor && isHeart) ||
+                     (group === 'KidneyRecipient' && isRecip && !isHeart) ||
+                     (group === 'HeartRecipient' && isRecip && isHeart);
+      el.disabled = !active;
+      el.required = active && !el.hasAttribute('data-optional');
+    });
+  }
+  role.addEventListener('change', toggle);
+  if (organSelect) organSelect.addEventListener('change', toggle);
+  toggle();
+</script>
+{% endblock %}

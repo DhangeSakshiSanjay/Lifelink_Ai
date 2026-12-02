@@ -1,0 +1,224 @@
+{% extends 'base.html' %}
+{% block title %}User Verification Details · LifeLink-AI{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <div class="eyebrow">ADMIN IDENTITY &amp; CREDENTIAL VERIFICATION</div>
+    <h1>Verification Review: {{ target_user.name }}</h1>
+    <p class="muted">Compare submitted profile details against uploaded private documents. Medical report verification remains solely with Doctors.</p>
+  </div>
+  <div class="d-flex gap-2 align-items-center flex-wrap">
+    <span class="badge bg-{{ 'success' if profile.verification_status=='Verified' else 'danger' if profile.verification_status=='Rejected' else 'warning text-dark' }} fs-6 px-3 py-2">
+      {{ profile.verification_status }}
+    </span>
+    <a href="/security" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Back to Security</a>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div><span>Role</span><b>{{ target_user.role }}</b><small>Registered account type</small></div><i class="bi bi-person-badge"></i></div>
+  <div class="stat"><div><span>Government ID</span><b>{{ profile.government_id|mask_id }}</b><small>Masked for privacy</small></div><i class="bi bi-card-heading"></i></div>
+  <div class="stat"><div><span>Account Status</span><b>{{ profile.account_status }}</b><small>Login state</small></div><i class="bi bi-shield-check"></i></div>
+  <div class="stat"><div><span>Last Decision</span><b class="small-stat">{{ profile.verification_decision or 'PENDING REVIEW' }}</b><small>{{ profile.verified_at.strftime('%d %b %Y %H:%M') if profile.verified_at else 'Not yet reviewed' }}</small></div><i class="bi bi-clock-history"></i></div>
+</div>
+
+<div class="row g-4 mt-2">
+  <!-- Left Column: Submitted Identity & Role Credentials -->
+  <div class="col-lg-6">
+    <div class="panel h-100">
+      <div class="panel-head">
+        <div>
+          <h3>Submitted Identity &amp; Profile Details</h3>
+          <p>Verify consistency against uploaded supporting documents.</p>
+        </div>
+        <span class="badge-soft">{{ target_user.role }}</span>
+      </div>
+
+      <table class="table table-sm align-middle mb-3">
+        <tbody>
+          <tr><th style="width:38%">Full Name</th><td><b>{{ target_user.name }}</b></td></tr>
+          <tr><th>Email Address</th><td>{{ target_user.email }}</td></tr>
+          <tr><th>Phone Number</th><td>{{ profile.phone|mask_id }}</td></tr>
+          <tr><th>Address</th><td>{{ profile.address or 'Not provided' }}</td></tr>
+          <tr><th>Government ID (Masked)</th><td><code>{{ profile.government_id|mask_id }}</code></td></tr>
+          <tr><th>Registered On</th><td>{{ profile.created_at.strftime('%d %b %Y, %H:%M UTC') if profile.created_at else '—' }}</td></tr>
+        </tbody>
+      </table>
+
+      {% if target_user.role == 'Doctor' %}
+      <h5 class="mt-3 mb-2 text-primary"><i class="bi bi-hospital me-1"></i> Professional &amp; Medical Credentials</h5>
+      <table class="table table-sm align-middle mb-3">
+        <tbody>
+          <tr><th style="width:38%">Hospital / Institution</th><td><b>{{ target_user.hospital or 'Not specified' }}</b></td></tr>
+          <tr><th>Medical Council / License ID</th><td><code>{{ profile.hospital_registration|mask_id }}</code></td></tr>
+          <tr><th>Clinical Specialization</th><td><b>{{ profile.specialization or 'Not specified' }}</b></td></tr>
+          <tr><th>Qualifications</th><td><b>{{ profile.qualifications or 'Not specified' }}</b></td></tr>
+        </tbody>
+      </table>
+      {% elif target_user.role == 'Hospital' %}
+      <h5 class="mt-3 mb-2 text-primary"><i class="bi bi-building me-1"></i> Hospital Credentials</h5>
+      <table class="table table-sm align-middle mb-3">
+        <tbody>
+          <tr><th style="width:38%">Hospital Name</th><td><b>{{ target_user.hospital or 'Not specified' }}</b></td></tr>
+          <tr><th>License Reference</th><td><code>{{ profile.hospital_registration|mask_id }}</code></td></tr>
+        </tbody>
+      </table>
+      {% elif target_user.role in ['Donor', 'Recipient'] %}
+      {% set reg_rec = profile.donor if target_user.role == 'Donor' else profile.recipient %}
+      <h5 class="mt-3 mb-2 text-primary"><i class="bi bi-person-vcard me-1"></i> {{ target_user.role }} Registration Identity Summary</h5>
+      {% if reg_rec %}
+      <table class="table table-sm align-middle mb-2">
+        <tbody>
+          <tr><th style="width:38%">Registered Organ</th><td><b>{{ reg_rec.organ }}</b></td></tr>
+          <tr><th>Age / Blood Group</th><td>{{ reg_rec.age }} yrs · <b>{{ reg_rec.blood_group }}</b></td></tr>
+          <tr><th>Location / District</th><td>{{ reg_rec.location }}</td></tr>
+          <tr><th>Registry Status</th><td>{{ reg_rec.status }}</td></tr>
+        </tbody>
+      </table>
+      <div class="alert alert-light border small text-muted mb-0">
+        <i class="bi bi-info-circle me-1"></i> Clinical pathology &amp; medical reports are reviewed separately by authorized Doctors during clinical matching approval.
+      </div>
+      {% endif %}
+      {% endif %}
+
+      {% if profile.verifier or profile.verification_remarks %}
+      <div class="mt-3 p-3 rounded-3 bg-light border">
+        <div class="small fw-bold text-dark mb-1">Latest Verification Audit Record</div>
+        <div class="small text-secondary">
+          Admin Reviewer: <b>{{ profile.verifier.name if profile.verifier else 'System' }}</b> ·
+          Decision: <b>{{ profile.verification_decision or profile.verification_status }}</b>
+          {% if profile.verified_at %} · {{ profile.verified_at.strftime('%d %b %Y %H:%M UTC') }}{% endif %}
+        </div>
+        {% if profile.verification_remarks %}
+        <div class="small text-dark mt-1"><b>Remarks:</b> {{ profile.verification_remarks }}</div>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Right Column: Secure Private Document Viewer -->
+  <div class="col-lg-6">
+    <div class="panel h-100">
+      <div class="panel-head">
+        <div>
+          <h3>Uploaded Verification Documents</h3>
+          <p>Protected private storage · Admin/Owner role access only.</p>
+        </div>
+        <span class="badge bg-dark"><i class="bi bi-lock-fill me-1"></i> Private</span>
+      </div>
+
+      {% if identity_doc %}
+      <div class="mb-4 p-3 rounded-3 border bg-light">
+        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+          <div>
+            <b><i class="bi bi-person-vcard-fill text-success me-1"></i> Identity Document</b>
+            <small class="d-block text-muted">{{ identity_doc.filename }}</small>
+          </div>
+          <div class="d-flex gap-2">
+            <a href="/verification-documents/{{ target_user.id }}/identity" target="_blank" class="btn btn-sm btn-outline-primary">
+              <i class="bi bi-box-arrow-up-right"></i> Open
+            </a>
+            <a href="/verification-documents/{{ target_user.id }}/identity?download=1" class="btn btn-sm btn-outline-dark">
+              <i class="bi bi-download"></i> Download
+            </a>
+          </div>
+        </div>
+        {% if identity_doc.is_image %}
+          <img src="/verification-documents/{{ target_user.id }}/identity" alt="Identity document preview" class="img-fluid rounded border bg-white" style="max-height: 300px;">
+        {% elif identity_doc.is_iframe %}
+          <iframe src="/verification-documents/{{ target_user.id }}/identity" style="width:100%; height:280px; border:1px solid #cbd5e1; border-radius:8px; background:#fff;"></iframe>
+        {% else %}
+          <p class="small text-muted mb-0">Document type cannot be previewed inline. Use Open or Download above.</p>
+        {% endif %}
+      </div>
+      {% elif target_user.role in ['Donor', 'Recipient', 'Hospital'] %}
+      <div class="alert alert-warning mb-3">
+        <i class="bi bi-exclamation-triangle-fill me-1"></i> No uploaded identity document on file for this {{ target_user.role }}. You may request resubmission if document proof is required.
+      </div>
+      {% endif %}
+
+      {% if certificate_doc %}
+      <div class="mb-3 p-3 rounded-3 border bg-light">
+        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+          <div>
+            <b><i class="bi bi-award-fill text-primary me-1"></i> Doctor Specialization / Professional Certificate</b>
+            <small class="d-block text-muted">{{ certificate_doc.filename }}</small>
+          </div>
+          <div class="d-flex gap-2">
+            <a href="/verification-documents/{{ target_user.id }}/certificate" target="_blank" class="btn btn-sm btn-outline-primary">
+              <i class="bi bi-box-arrow-up-right"></i> Open
+            </a>
+            <a href="/verification-documents/{{ target_user.id }}/certificate?download=1" class="btn btn-sm btn-outline-dark">
+              <i class="bi bi-download"></i> Download
+            </a>
+          </div>
+        </div>
+        {% if certificate_doc.is_image %}
+          <img src="/verification-documents/{{ target_user.id }}/certificate" alt="Doctor certificate preview" class="img-fluid rounded border bg-white" style="max-height: 300px;">
+        {% elif certificate_doc.is_iframe %}
+          <iframe src="/verification-documents/{{ target_user.id }}/certificate" style="width:100%; height:280px; border:1px solid #cbd5e1; border-radius:8px; background:#fff;"></iframe>
+        {% else %}
+          <p class="small text-muted mb-0">Document type cannot be previewed inline. Use Open or Download above.</p>
+        {% endif %}
+      </div>
+      {% elif target_user.role == 'Doctor' %}
+      <div class="alert alert-warning mb-3">
+        <i class="bi bi-exclamation-triangle-fill me-1"></i> No specialization or medical council certificate uploaded yet. Recommend choosing <b>Request Resubmission</b>.
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Admin Verification Decision Form -->
+{% if target_user.role != 'Admin' %}
+<div class="panel mt-4">
+  <div class="panel-head">
+    <div>
+      <h3>Administrative Verification Decision</h3>
+      <p>Every action updates account access, notifies the user, and records an immutable audit log.</p>
+    </div>
+  </div>
+  <form method="post" action="/security/user/{{ target_user.id }}/verification/decision" class="row g-3">
+    <input type="hidden" name="_csrf" value="{{ session.csrf_token }}">
+    <div class="col-12">
+      <label class="form-label fw-bold">Verification Remarks / Reason <span class="text-muted small">(Required when rejecting or requesting resubmission; at least 5 characters)</span></label>
+      <textarea name="remarks" id="verificationRemarks" class="form-control" rows="3" placeholder="e.g. Verified Aadhaar/Gov ID details and Medical Council license certificate. / Please upload clearer specialization certificate."></textarea>
+    </div>
+    <div class="col-12 d-flex flex-wrap gap-2">
+      <button type="submit" name="decision" value="APPROVE" class="btn btn-success fw-bold px-4">
+        <i class="bi bi-check-circle-fill me-1"></i> Approve Verification
+      </button>
+      <button type="submit" name="decision" value="REQUEST_RESUBMISSION" class="btn btn-warning text-dark fw-bold px-4">
+        <i class="bi bi-arrow-repeat me-1"></i> Request Resubmission
+      </button>
+      <button type="submit" name="decision" value="REJECT" class="btn btn-danger fw-bold px-4">
+        <i class="bi bi-x-circle-fill me-1"></i> Reject Verification
+      </button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+{% if verification_logs %}
+<div class="panel mt-4">
+  <div class="panel-head">
+    <div>
+      <h3>Verification Audit Trail</h3>
+      <p>Recorded administrative identity/credential review events for this user.</p>
+    </div>
+  </div>
+  {% for al in verification_logs %}
+  <div class="registry-row">
+    <div class="avatar"><i class="bi bi-journal-check"></i></div>
+    <div class="flex-grow-1">
+      <b>{{ al.action }}</b>
+      <small>{{ al.details }}</small>
+    </div>
+    <small class="text-muted">{{ al.created_at.strftime('%d %b %Y %H:%M') if al.created_at else '' }}</small>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

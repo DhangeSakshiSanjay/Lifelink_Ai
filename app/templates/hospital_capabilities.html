@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% block title %}Hospital Capabilities · LifeLink-AI{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <div class="eyebrow">HOSPITAL OPERATIONS</div>
+    <h1>Verified Hospital &amp; Geo-Capability Registry</h1>
+    <p class="muted">Configure verified hospital addresses, GPS coordinates, transplant capability, storage, and emergency transport.</p>
+  </div>
+</div>
+
+<div class="panel mb-4">
+  <h3>Update Hospital Capability &amp; Verified Location</h3>
+  <form method="post" class="row g-3 mt-1">
+    <input type="hidden" name="_csrf" value="{{ session.csrf_token }}">
+    <div class="col-md-4">
+      <label class="form-label fw-semibold">Hospital Account</label>
+      <select name="hospital_user_id" class="form-select">
+        {% for h in hospitals %}<option value="{{h.id}}">{{h.name}} ({{h.email}})</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label fw-semibold">Verified Hospital Name</label>
+      <input name="hospital_name" class="form-control" placeholder="e.g. Sahyadri Transplant Center, Pune" required>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label fw-semibold">City / District</label>
+      <select name="city" class="form-select">
+        {% for d in districts.keys()|sort %}<option value="{{d}}">{{d}}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label fw-semibold">Organ</label>
+      <select name="organ" class="form-select">{% for o in organs %}<option>{{o}}</option>{% endfor %}</select>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label fw-semibold">Street Address</label>
+      <input name="address" class="form-control" placeholder="Full verified hospital street address">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label fw-semibold">Latitude</label>
+      <input name="latitude" type="number" step="any" class="form-control" placeholder="18.5204">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label fw-semibold">Longitude</label>
+      <input name="longitude" type="number" step="any" class="form-control" placeholder="73.8567">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label fw-semibold">Daily Capacity</label>
+      <input name="max_daily_cases" type="number" min="1" value="10" class="form-control">
+    </div>
+    <div class="col-md-12 d-flex flex-wrap align-items-center gap-4">
+      <label class="form-check-label"><input name="is_verified" type="checkbox" class="form-check-input me-1" checked> Verified Location</label>
+      <label class="form-check-label"><input name="transplant_capable" type="checkbox" class="form-check-input me-1" checked> Transplant Capable</label>
+      <label class="form-check-label"><input name="emergency_transport" type="checkbox" class="form-check-input me-1" checked> Emergency Transport</label>
+      <label class="form-check-label"><input name="storage_capable" type="checkbox" class="form-check-input me-1" checked> Cold Storage</label>
+    </div>
+    <div class="col-12">
+      <button class="btn btn-primary"><i class="bi bi-check2-circle"></i> Save Verified Hospital Capability</button>
+    </div>
+  </form>
+</div>
+
+<div class="panel">
+  <h3>Configured &amp; Verified Hospitals</h3>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr><th>Hospital</th><th>City</th><th>Address</th><th>Coordinates</th><th>Organ</th><th>Verified</th><th>Transplant</th><th>Emergency</th><th>Storage</th><th>Capacity</th></tr>
+      </thead>
+      <tbody>
+        {% for c in caps %}
+        <tr>
+          <td><b>{{ c.hospital_name or c.user.name }}</b></td>
+          <td>{{ c.city or '—' }}</td>
+          <td class="small text-secondary">{{ c.address or '—' }}</td>
+          <td class="small">{% if c.latitude and c.longitude %}{{ '%.4f'|format(c.latitude) }}, {{ '%.4f'|format(c.longitude) }}{% else %}Unset{% endif %}</td>
+          <td>{{ c.organ }}</td>
+          <td><span class="badge bg-{{ 'success' if c.is_verified else 'warning text-dark' }}">{{ 'Verified' if c.is_verified else 'Unverified' }}</span></td>
+          <td>{{ 'Yes' if c.transplant_capable else 'No' }}</td>
+          <td>{{ 'Yes' if c.emergency_transport else 'No' }}</td>
+          <td>{{ 'Yes' if c.storage_capable else 'No' }}</td>
+          <td>{{ c.max_daily_cases }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

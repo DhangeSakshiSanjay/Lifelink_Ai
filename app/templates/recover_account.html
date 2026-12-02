@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Account Recovery · LifeLink-AI{% endblock %}
+{% block content %}
+<div class="login-page">
+  <div class="login-side">
+    <div class="brand"><span class="logo-heart">♥</span> LIFELINK<span>-AI</span></div>
+    <div class="login-quote">
+      <div class="eyebrow">SAFE ACCOUNT RECOVERY</div>
+      <h1>Verify identity.<br>Restore access<br>safely.</h1>
+      <p>Temporarily locked accounts can be safely recovered after verifying registered identity details, or by an authorized administrator.</p>
+    </div>
+  </div>
+  <div class="login-main">
+    <div class="login-card">
+      <div class="mobile-brand brand dark">♥ LIFELINK-AI</div>
+      <div class="eyebrow">ACCOUNT RECOVERY</div>
+      <h2>Unlock &amp; Reset Access</h2>
+      <p class="muted">Enter your registered email, phone number, and Government ID reference to clear a failed-login lockout.</p>
+      <form method="post">
+        <input type="hidden" name="_csrf" value="{{ session.csrf_token }}">
+        <label>Registered Email</label>
+        <input required name="email" type="email" class="form-control" placeholder="you@example.com">
+        <label>Registered Phone Number</label>
+        <input required name="phone" class="form-control" placeholder="+91 9876543210">
+        <label>Government ID / Reference (if registered)</label>
+        <input name="government_id" class="form-control" placeholder="Aadhaar / Voter ID / ABHA">
+        <label>New Password (Optional, min 8 chars)</label>
+        <input name="new_password" type="password" minlength="8" class="form-control" placeholder="Leave blank to keep existing password">
+        <button class="btn btn-primary btn-lg w-100 mt-3">Verify &amp; Unlock Account <i class="bi bi-shield-check"></i></button>
+      </form>
+      <div class="text-center mt-3">
+        <a href="/login">Back to Sign in</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

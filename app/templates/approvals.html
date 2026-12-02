@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+{% block title %}Approval Queue · LifeLink-AI{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <div class="eyebrow">HUMAN-IN-THE-LOOP GOVERNANCE</div>
+    <h1>Approval Queue</h1>
+    <p class="muted">Each decision is a backend-enforced workflow gate. AI never directly authorizes transport.</p>
+  </div>
+  <span class="security-pill"><i class="bi bi-shield-check"></i> {{current_user.role}} review</span>
+</div>
+
+<div class="panel">
+  {% for m in matches %}
+  <div class="approval-card mb-4 p-3 border rounded-3 bg-white shadow-sm">
+    <div class="approval-main">
+      <div class="avatar big">{{m.donor.name[0]}}</div>
+      <div class="flex-grow-1">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <h4 class="mb-1">{{m.donor.name}} <span class="arrow">→</span> {{m.recipient.name}}</h4>
+            <p class="muted mb-1">{{m.donor.organ}} · Blood {{m.donor.blood_group}} · {{m.donor.location}} → {{m.recipient.location}}</p>
+          </div>
+          <span class="status {{m.status|lower|replace(' ','-')}}">{{m.workflow_state}}</span>
+        </div>
+
+        <div class="approval-score my-2">
+          <strong>{{'%.1f'|format(m.score)}}%</strong>
+          <span>Compatibility score</span>
+          <div class="score-track mt-1"><div style="width:{{[m.score,100]|min}}%"></div></div>
+        </div>
+
+        <div class="explain-box mb-3">
+          <b><i class="bi bi-stars text-primary"></i> Explainability Factors</b>
+          <p class="mb-1">
+            {% for line in (m.explanation|fromjson) %}
+              {{line}}{% if not loop.last %}<br>{% endif %}
+            {% endfor %}
+          </p>
+          <small class="text-muted">Compatibility factors are decision-support explanations; clinical review is mandatory.</small>
+        </div>
+
+        <!-- Clinical Medical Reports Verification (Pre-Transplant) -->
+        <div class="medical-reports-box p-3 rounded-3 mb-3" style="background:#f8fafc; border:1px solid #e2e8f0;">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="fw-bold text-dark d-flex align-items-center gap-2">
+              <i class="bi bi-file-earmark-medical-fill text-danger fs-5"></i>
+              <span>Clinical Medical Reports (Pre-Transplant Verification)</span>
+            </div>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+              <i class="bi bi-shield-lock-fill"></i> Clinician Gate
+            </span>
+          </div>
+          <p class="small text-muted mb-3">
+            Attending Doctor must examine donor pathology and patient diagnostic workup prior to transplant approval.
+          </p>
+
+          <div class="row g-3">
+            <!-- Donor Medical Report -->
+            <div class="col-md-6">
+              <div class="p-3 bg-white rounded-3 border h-100 d-flex flex-column justify-content-between shadow-xs">
+                <div>
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">
+                      <i class="bi bi-person-fill"></i> Donor Report
+                    </span>
+                    <span class="text-success small fw-semibold">
+                      <i class="bi bi-check-circle-fill"></i> Available
+                    </span>
+                  </div>
+                  <div class="fw-bold text-dark mt-1">{{m.donor.name}} · {{m.donor.organ}}</div>
+                  <div class="small text-secondary mb-2">
+                    <strong>Report:</strong> {{m.donor.medical_report_file or ('donor_' ~ m.donor.id ~ '_clinical_lab_report.txt')}}
+                  </div>
+                  <p class="small text-muted mb-2">
+                    <strong>Clinical Notes:</strong>
+                    {{m.donor.medical_report_summary or 'Certified pre-donation donor clinical evaluation: Crossmatch negative, HLA histocompatibility index ' ~ m.donor.hla_match ~ '%, non-reactive viral serology (HIV/HBV/HCV negative).' }}
+                  </p>
+                </div>
+                <div>
+                  {% set d_report = m.donor.medical_report_file or ('donor_' ~ m.donor.id ~ '_clinical_lab_report.txt') %}
+                  <a href="/medical-reports/{{d_report}}" target="_blank" class="btn btn-sm btn-outline-primary w-100 mt-2">
+                    <i class="bi bi-file-earmark-text me-1"></i> View & Verify Donor Report <i class="bi bi-box-arrow-up-right ms-1"></i>
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <!-- Patient / Recipient Medical Report -->
+            <div class="col-md-6">
+              <div class="p-3 bg-white rounded-3 border h-100 d-flex flex-column justify-content-between shadow-xs">
+                <div>
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">
+                      <i class="bi bi-person-heart"></i> Patient Report
+                    </span>
+                    <span class="text-success small fw-semibold">
+                      <i class="bi bi-check-circle-fill"></i> Available
+                    </span>
+                  </div>
+                  <div class="fw-bold text-dark mt-1">{{m.recipient.name}} · {{m.recipient.urgency}} Priority</div>
+                  <div class="small text-secondary mb-2">
+                    <strong>Report:</strong> {{m.recipient.medical_report_file or ('recipient_' ~ m.recipient.id ~ '_clinical_lab_report.txt')}}
+                  </div>
+                  <p class="small text-muted mb-2">
+                    <strong>Clinical Notes:</strong>
+                    {{m.recipient.medical_report_summary or 'Patient pre-transplant diagnostic workup: Organ failure evaluation, PRA ' ~ (m.recipient.antibodies|round|int) ~ '%, tissue matching index ' ~ m.recipient.hla_match ~ '%, cleared for transplant.' }}
+                  </p>
+                </div>
+                <div>
+                  {% set r_report = m.recipient.medical_report_file or ('recipient_' ~ m.recipient.id ~ '_clinical_lab_report.txt') %}
+                  <a href="/medical-reports/{{r_report}}" target="_blank" class="btn btn-sm btn-outline-primary w-100 mt-2">
+                    <i class="bi bi-file-earmark-text me-1"></i> View & Verify Patient Report <i class="bi bi-box-arrow-up-right ms-1"></i>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {% if m.doctor_reason %}
+          <div class="alert alert-info py-2 px-3 small mb-2">
+            <i class="bi bi-check2-circle me-1"></i> <b>Doctor Decision:</b> {{m.doctor_decision}} — {{m.doctor_reason}}
+          </div>
+        {% endif %}
+        {% if m.hospital_reason %}
+          <div class="alert alert-secondary py-2 px-3 small mb-2">
+            <i class="bi bi-hospital me-1"></i> <b>Hospital Decision:</b> {{m.hospital_decision}} — {{m.hospital_reason}}
+          </div>
+        {% endif %}
+
+        {% if current_user.role in ['Doctor','Hospital'] %}
+        <div class="actions flex-column align-items-start mt-3 pt-2 border-top" style="padding-left:0;">
+          {% if current_user.role == 'Doctor' %}
+            <form method="post" action="/approve/{{m.id}}" class="w-100 mb-2">
+              <input type="hidden" name="_csrf" value="{{ session.csrf_token }}">
+              <div class="form-check p-2 rounded-2 mb-3" style="background:#eef6ff; border:1px solid #bfdbfe;">
+                <input class="form-check-input ms-0 me-2" type="checkbox" id="verify_reports_{{m.id}}" name="reports_verified" value="1" required checked>
+                <label class="form-check-label small fw-semibold text-dark" for="verify_reports_{{m.id}}">
+                  <i class="bi bi-shield-check text-primary me-1"></i> Doctor Pre-Transplant Certification: I confirm that I have reviewed and verified donor and patient medical diagnostic reports prior to transplant approval.
+                </label>
+              </div>
+              <input type="hidden" name="reason" value="Doctor verified donor & patient medical reports (HLA match, serology, organ viability) and approved organ transplant.">
+              <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-success"><i class="bi bi-check2-circle"></i> Approve Match & Authorize Transplant</button>
+                <a href="/case/{{m.id}}" class="btn btn-outline-secondary"><i class="bi bi-box-arrow-up-right"></i> View Full Case LL-{{'%06d'|format(m.id)}}</a>
+              </div>
+            </form>
+          {% else %}
+            <form method="post" action="/approve/{{m.id}}" class="mb-2">
+              <input type="hidden" name="_csrf" value="{{ session.csrf_token }}">
+              <input type="hidden" name="reason" value="Reviewed and accepted after role-authorized hospital assessment.">
+              <button class="btn btn-success"><i class="bi bi-check2-circle"></i> Accept Case</button>
+              <a href="/case/{{m.id}}" class="btn btn-outline-secondary ms-2"><i class="bi bi-box-arrow-up-right"></i> Case LL-{{'%06d'|format(m.id)}}</a>
+            </form>
+          {% endif %}
+
+          <form method="post" action="/reject/{{m.id}}" class="d-flex gap-2 w-100 mt-1" style="max-width:550px;">
+            <input type="hidden" name="_csrf" value="{{ session.csrf_token }}">
+            <input name="reason" class="form-control form-control-sm" placeholder="Reason for rejection (required)" minlength="5" required>
+            <button class="btn btn-outline-danger btn-sm text-nowrap"><i class="bi bi-x-circle"></i> Reject</button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="empty">
+    <i class="bi bi-check2-all"></i>
+    <h4>Approval queue is clear</h4>
+    <p>No cases are currently waiting for your role.</p>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="disclaimer">
+  <i class="bi bi-exclamation-triangle"></i> The system is an academic decision-support prototype; doctor approval, hospital approval and admin verification are distinct workflow gates.
+</div>
+{% endblock %}

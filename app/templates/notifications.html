@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}Notifications · LifeLink-AI{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <div class="eyebrow">SYSTEM NOTIFICATIONS</div>
+    <h1>Notifications</h1>
+    <p class="muted">Real-time workflow alerts, organ availability notices, and donation request updates.</p>
+  </div>
+  <div class="live-pill"><span></span> INBOX LIVE</div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <h3>All Notifications</h3>
+      <p>Latest alerts dispatched to your account</p>
+    </div>
+    <span class="badge bg-primary">{{ notifications|length }} Total</span>
+  </div>
+
+  {% if notifications %}
+    {% for n in notifications %}
+      {% set is_organ_alert = (n.category in ['ORGAN_AVAILABLE', 'SUCCESS'] and ('Available' in n.title or 'available' in n.message)) %}
+      <div class="match-row p-3 mb-2 rounded-3 {% if is_organ_alert %}border-success bg-light shadow-sm{% endif %}" style="border: 1px solid #edf0f2;">
+        <div class="avatar {% if is_organ_alert %}bg-success text-white{% elif n.category in ['REQUEST', 'URGENT'] %}bg-warning text-dark{% else %}bg-primary text-white{% endif %}">
+          <i class="bi {% if is_organ_alert %}bi-heart-pulse-fill{% elif n.category == 'REQUEST' %}bi-envelope-paper-heart{% else %}bi-bell-fill{% endif %}"></i>
+        </div>
+        <div class="flex-grow-1">
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <b class="fs-6 {% if is_organ_alert %}text-success{% endif %}">{{ n.title }}</b>
+            {% if is_organ_alert %}
+              <span class="badge bg-success"><i class="bi bi-stars"></i> ORGAN AVAILABLE</span>
+            {% elif n.category == 'REQUEST' %}
+              <span class="badge bg-warning text-dark">DONATION REQUEST</span>
+            {% else %}
+              <span class="badge-soft">{{ n.category }}</span>
+            {% endif %}
+          </div>
+          <div class="text-secondary mb-1" style="font-size: 13.5px; line-height: 1.5;">
+            {{ n.message }}
+          </div>
+          <small class="text-muted"><i class="bi bi-clock"></i> {{ n.created_at.strftime('%d %b %Y, %H:%M') }}</small>
+        </div>
+        {% if is_organ_alert %}
+          <div class="text-end ms-3">
+            <a href="/dashboard" class="btn btn-success btn-sm fw-bold"><i class="bi bi-grid-1x2-fill"></i> View Dashboard</a>
+          </div>
+        {% endif %}
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty">No notifications yet. You will receive real-time alerts when organ matching or availability updates occur.</div>
+  {% endif %}
+</div>
+{% endblock %}

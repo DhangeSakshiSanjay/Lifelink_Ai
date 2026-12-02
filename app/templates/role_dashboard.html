@@ -1,0 +1,730 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} · LifeLink-AI{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <div class="eyebrow">LIFELINK-AI / {{ current_user.role|upper }} PORTAL</div>
+    <h1>{{ title }}</h1>
+    <p class="muted">{{ subtitle }}</p>
+  </div>
+  <div class="d-flex align-items-center gap-2 flex-wrap">
+    <div class="live-pill"><span></span> DEMO SYSTEM ONLINE</div>
+    {% if role_key in ['admin', 'doctor', 'hospital'] %}
+    <a href="/logout" class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-2 fw-semibold px-3 py-2 shadow-sm rounded-pill" id="{{ role_key }}-signout-btn" title="Sign out of {{ role_key|title }} account">
+      <i class="bi bi-box-arrow-right"></i> Sign out
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+{% if role_key != 'admin' and current_user.profile and current_user.profile.verification_status != 'Verified' %}
+<div class="panel mb-4 p-4 rounded-4 shadow-sm" style="background: {{ '#fef2f2' if current_user.profile.verification_status == 'Rejected' else '#fffbeb' }}; border: 2px solid {{ '#ef4444' if current_user.profile.verification_status == 'Rejected' else '#f59e0b' }};">
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+    <div>
+      <span class="badge bg-{{ 'danger' if current_user.profile.verification_status == 'Rejected' else 'warning text-dark' }} mb-1">
+        <i class="bi bi-shield-exclamation me-1"></i> VERIFICATION STATUS: {{ current_user.profile.verification_status|upper }}
+      </span>
+      <h4 class="mb-1 text-dark fw-bold">Protected {{ current_user.role }} Workflows Are Restricted Until Admin Verification</h4>
+      <p class="mb-0 text-secondary small">
+        {% if current_user.profile.verification_remarks %}
+          <b>Admin Remarks:</b> {{ current_user.profile.verification_remarks }}
+        {% else %}
+          Your identity / professional credentials are currently awaiting Administrator verification.
+        {% endif %}
+      </p>
+    </div>
+    <a href="/profile" class="btn btn-dark fw-bold btn-sm px-3">
+      <i class="bi bi-upload me-1"></i> Review / Resubmit Verification Proof
+    </a>
+  </div>
+</div>
+{% endif %}
+
+{% if role_key == 'recipient' and organ_available_alert %}
+<!-- Real-Time Organ Available Alert Banner on Recipient Dashboard -->
+<div class="panel mb-4 p-4 rounded-4 shadow-sm" style="background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); border: 2px solid #10b981;">
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div style="width: 58px; height: 58px; background: #10b981; color: white; border-radius: 16px; display: grid; place-items: center; font-size: 28px; box-shadow: 0 4px 14px rgba(16,185,129,0.35);">
+        <i class="bi bi-heart-pulse-fill"></i>
+      </div>
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <span class="badge bg-success px-2 py-1"><i class="bi bi-check-circle-fill"></i> ORGAN AVAILABLE NOW</span>
+          <span class="badge bg-dark">{{ organ_available_alert.organ }}</span>
+        </div>
+        <h3 class="mb-1 text-dark fw-bold">Your Requested {{ organ_available_alert.organ }} is Ready for Transplant!</h3>
+        <p class="mb-0 text-secondary">
+          Donor <b>{{ organ_available_alert.donor.name }}</b> (Blood Group: <b>{{ organ_available_alert.donor.blood_group }}</b>, Location: <b>{{ organ_available_alert.donor.location }}</b>) is officially available and verified! Clinical coordination has been unlocked.
+        </p>
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="/notifications" class="btn btn-success fw-bold px-3"><i class="bi bi-bell-fill"></i> View Notifications</a>
+      <a href="#transport-progress" class="btn btn-outline-success fw-bold px-3"><i class="bi bi-truck"></i> Track Dispatch Status</a>
+    </div>
+  </div>
+</div>
+{% elif role_key == 'recipient' and not has_suitable_donor %}
+<!-- Alert Banner when NO suitable kidney donor is currently available -->
+<div class="panel mb-4 p-4 rounded-4 shadow-sm" style="background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); border: 2px solid #f59e0b;">
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div style="width: 58px; height: 58px; background: #f59e0b; color: white; border-radius: 16px; display: grid; place-items: center; font-size: 28px; box-shadow: 0 4px 14px rgba(245,158,11,0.35);">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+      </div>
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <span class="badge bg-warning text-dark px-2 py-1"><i class="bi bi-clock-history"></i> AWAITING COMPATIBLE DONOR</span>
+          <span class="badge bg-dark">{{ profile.organ if profile else 'Kidney' }}</span>
+        </div>
+        <h3 class="mb-1 text-dark fw-bold">No Suitable {{ profile.organ if profile else 'Kidney' }} Donor Currently Available</h3>
+        <p class="mb-0 text-secondary">
+          There are currently no verified, available {{ (profile.organ if profile else 'Kidney')|lower }} donors matching your blood group (<b>{{ profile.blood_group if profile else 'N/A' }}</b>). LifeLink-AI automated monitoring is actively searching the registry. You will be instantly notified the moment a matching donor becomes available.
+        </p>
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="/notifications" class="btn btn-warning text-dark fw-bold px-3"><i class="bi bi-bell-fill"></i> Check Notifications</a>
+      <a href="/profile" class="btn btn-outline-dark fw-bold px-3"><i class="bi bi-person-lines-fill"></i> Review My Request</a>
+    </div>
+  </div>
+</div>
+{% elif role_key == 'recipient' and latest_donor_available_notif and has_suitable_donor and not organ_available_alert %}
+<!-- Real-Time Alert when matching kidney donor became available later -->
+<div class="panel mb-4 p-4 rounded-4 shadow-sm" style="background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); border: 2px solid #10b981;">
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div style="width: 58px; height: 58px; background: #10b981; color: white; border-radius: 16px; display: grid; place-items: center; font-size: 28px; box-shadow: 0 4px 14px rgba(16,185,129,0.35);">
+        <i class="bi bi-stars"></i>
+      </div>
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <span class="badge bg-success px-2 py-1"><i class="bi bi-check-circle-fill"></i> MATCHING DONOR NOW AVAILABLE</span>
+          <span class="badge bg-dark">{{ profile.organ if profile else 'Kidney' }}</span>
+        </div>
+        <h3 class="mb-1 text-dark fw-bold">{{ latest_donor_available_notif.title }}</h3>
+        <p class="mb-0 text-secondary">
+          {{ latest_donor_available_notif.message }}
+        </p>
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="#search" class="btn btn-success fw-bold px-3"><i class="bi bi-arrow-down-circle"></i> View Candidate Match</a>
+      <a href="#notifications" class="btn btn-outline-success fw-bold px-3"><i class="bi bi-bell-fill"></i> Notification Details</a>
+    </div>
+  </div>
+</div>
+{% elif role_key == 'recipient' and has_suitable_donor and not organ_available_alert %}
+<!-- Banner when suitable kidney donors are available -->
+<div class="panel mb-4 p-4 rounded-4 shadow-sm" style="background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); border: 2px solid #22c55e;">
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div style="width: 58px; height: 58px; background: #22c55e; color: white; border-radius: 16px; display: grid; place-items: center; font-size: 28px; box-shadow: 0 4px 14px rgba(34,197,94,0.35);">
+        <i class="bi bi-check2-circle"></i>
+      </div>
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <span class="badge bg-success px-2 py-1"><i class="bi bi-stars"></i> {{ suitable_donors_count }} COMPATIBLE DONORS FOUND</span>
+          <span class="badge bg-dark">{{ profile.organ if profile else 'Kidney' }}</span>
+        </div>
+        <h3 class="mb-1 text-dark fw-bold">Compatible {{ profile.organ if profile else 'Kidney' }} Donors are Available in the Registry!</h3>
+        <p class="mb-0 text-secondary">
+          {{ suitable_donors_count }} verified {{ (profile.organ if profile else 'Kidney')|lower }} donor(s) match your blood group (<b>{{ profile.blood_group if profile else 'N/A' }}</b>). Review candidate rankings below to initiate donation requests and clinical matching.
+        </p>
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="#search" class="btn btn-success fw-bold px-3"><i class="bi bi-arrow-down-circle"></i> View Ranked Donors</a>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="stats">
+{% for label,value,caption,icon in stats %}
+  <div class="stat">
+    <div>
+      <span>{{ label }}</span>
+      <b class="{% if value|string|length > 12 %}small-stat{% endif %}">{{ value }}</b>
+      <small>{{ caption }}</small>
+    </div>
+    <i class="bi {{ icon }}"></i>
+  </div>
+{% endfor %}
+</div>
+
+<div class="role-grid mt-4">
+  <div class="panel">
+    <div class="panel-head"><div><h3>Quick actions</h3><p>Tools available to your role</p></div></div>
+    {% for href,label,desc,icon in actions %}
+    <a class="role-action" href="{{ href }}">
+      <span class="role-action-icon"><i class="bi {{ icon }}"></i></span>
+      <span><b>{{ label }}</b><small>{{ desc }}</small></span>
+      <i class="bi bi-arrow-right ms-auto"></i>
+    </a>
+    {% endfor %}
+  </div>
+  <div class="panel role-focus">
+    {% if role_key == 'admin' %}
+      <div class="icon-tile"><i class="bi bi-command"></i></div>
+      <div class="eyebrow">ADMIN CONTROL</div>
+      <h2>One system view.<br>Complete traceability.</h2>
+      <p>Manage registry data, monitor the AI workflow, and verify every approval and transport event through the audit trail.</p>
+      <div class="mt-4 pt-3 border-top">
+        <div class="d-flex align-items-center gap-2 mb-3">
+          <div class="avatar" style="background: #fee2e2; color: #dc2626;"><i class="bi bi-shield-lock-fill"></i></div>
+          <div>
+            <b class="d-block text-dark" style="font-size: 13px;">{{ current_user.name }}</b>
+            <small class="text-muted" style="font-size: 11px;">{{ current_user.email }} &bull; Administrator</small>
+          </div>
+        </div>
+        <a href="/logout" class="btn btn-danger btn-sm w-100 px-3 py-2 fw-semibold d-inline-flex align-items-center justify-content-center gap-2 shadow-sm rounded-3" id="admin-card-signout-btn">
+          <i class="bi bi-box-arrow-right"></i> Sign out account
+        </a>
+      </div>
+    {% elif role_key == 'doctor' %}
+      <div class="icon-tile"><i class="bi bi-heart-pulse"></i></div>
+      <div class="eyebrow">CLINICAL REVIEW</div>
+      <h2>AI recommends.<br>You decide.</h2>
+      <p>Review compatibility scores and clinical factor explanations before approving a recommendation. Approved matches unlock transport planning.</p>
+    {% elif role_key == 'hospital' %}
+      <div class="icon-tile"><i class="bi bi-truck"></i></div>
+      <div class="eyebrow">OPERATIONS</div>
+      <h2>Move approved organs<br>with confidence.</h2>
+      <p>Plan the weighted shortest route, monitor ETA and update the transport lifecycle from planned to delivered.</p>
+    {% elif role_key == 'donor' %}
+      <div class="icon-tile"><i class="bi bi-heart-fill"></i></div>
+      <div class="eyebrow">DONOR PORTAL</div>
+      <h2>Your contribution<br>saves lives.</h2>
+      <p>Manage your organ donation pledge, review incoming patient requests, give donation consent, and confirm organ readiness when prepared.</p>
+    {% else %}
+      <div class="icon-tile"><i class="bi bi-person-heart"></i></div>
+      <div class="eyebrow">RECIPIENT PORTAL</div>
+      <h2>Find matching donors<br>and request organs.</h2>
+      <p>Search compatible organ donors ranked by score, track doctor clinical review decisions, and receive instant notifications when a suitable donor is ready.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if role_key in ['donor','recipient'] and profile %}
+<div class="panel mt-4" id="profile">
+  <div class="panel-head">
+    <div>
+      <h3>{{ 'My Donor Profile' if role_key == 'donor' else 'My Patient Request Profile' }}</h3>
+      <p>Registered medical parameters and status</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <span class="status {{ profile.status|lower }}">{{ profile.status }}</span>
+      <a href="/profile" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil-square"></i> Edit Profile</a>
+    </div>
+  </div>
+  <div class="profile-grid">
+    {% if role_key == 'donor' %}
+      <div><small>Name</small><b>{{ profile.name }}</b></div>
+      <div><small>Organ</small><b>{{ profile.organ }}</b></div>
+      <div><small>Blood Group</small><b>{{ profile.blood_group }}</b></div>
+      <div><small>Location</small><b>{{ profile.location }}</b></div>
+      <div><small>Account Status</small><b>{{ current_user.profile.account_status if current_user.profile else 'Active' }}</b></div>
+      <div><small>Verification Status</small><b class="badge bg-{{ 'success' if current_user.profile and current_user.profile.verification_status == 'Verified' else 'warning text-dark' }}">{{ current_user.profile.verification_status if current_user.profile else 'Pending' }}</b></div>
+      {% if profile.organ == 'Heart' and profile.heart_profile %}
+      <div><small>LVEF / RV Function</small><b>{{ '%.1f'|format(profile.heart_profile.lvef) }}% · {{ profile.heart_profile.rv_function }}</b></div>
+      {% else %}
+      <div><small>HLA Compatibility</small><b>{{ profile.hla_match }}%</b></div>
+      {% endif %}
+      <div><small>Safe Harvest Window</small><b>{{ profile.harvest_hours }} hrs</b></div>
+    {% else %}
+      <div><small>Patient Name</small><b>{{ profile.name }}</b></div>
+      <div><small>Requested Organ</small><b>{{ profile.organ }}</b></div>
+      <div><small>Blood Group</small><b>{{ profile.blood_group }}</b></div>
+      <div><small>Urgency Tier</small><b>{{ profile.urgency }}</b></div>
+      <div><small>Waiting Days</small><b>{{ profile.waiting_days }} days</b></div>
+      <div><small>Location / Hospital</small><b>{{ profile.location }}</b></div>
+      <div><small>Request Status</small><b>{{ profile.status }}</b></div>
+      <div><small>Verification</small><b class="badge bg-{{ 'success' if current_user.profile and current_user.profile.verification_status == 'Verified' else 'warning text-dark' }}">{{ current_user.profile.verification_status if current_user.profile else 'Pending' }}</b></div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% if role_key == 'donor' %}
+<!-- Donor View: Incoming Patient Donation Requests (Recipient Private Details Protected) -->
+<div class="panel mt-4" id="requests">
+  <div class="panel-head">
+    <div>
+      <h3>Incoming Patient Donation Requests</h3>
+      <p>Transplant candidates requesting your registered {{ profile.organ if profile else 'Kidney' }} donation</p>
+    </div>
+    <span class="badge bg-primary">{{ donation_requests|length }} Requests</span>
+  </div>
+  {% if donation_requests %}
+    {% for req in donation_requests %}
+    <div class="match-row p-3 mb-2 rounded-3" style="background: #fafbfc; border: 1px solid #edf0f2;">
+      <div class="avatar bg-primary text-white"><i class="bi bi-shield-lock"></i></div>
+      <div class="flex-grow-1">
+        <div class="d-flex align-items-center gap-2">
+          <b>Patient Request #{{ req.id }}</b>
+          <span class="badge bg-light text-dark border"><i class="bi bi-droplet-half text-danger"></i> Compatible {{ req.recipient.blood_group }}</span>
+          <span class="badge bg-info text-dark">Urgency: {{ req.recipient.urgency }}</span>
+        </div>
+        <small class="text-secondary">Requested Organ: <b>{{ req.organ }}</b> · Match Score: <b>{{ '%.1f'|format(req.score) }}%</b> · Requested on: {{ req.created_at.strftime('%d %b %Y, %H:%M') }}</small>
+      </div>
+      <div>
+        {% if not (current_user.profile and current_user.profile.verification_status == 'Verified') %}
+          <span class="badge bg-warning text-dark"><i class="bi bi-lock-fill"></i> Verification Required to Respond</span>
+        {% elif req.status == 'REQUESTED' %}
+          <div class="d-flex gap-2">
+            <form method="post" action="/donor/request/{{ req.id }}/respond" class="d-inline">
+              <input type="hidden" name="_csrf" value="{{ session.csrf_token }}">
+              <input type="hidden" name="action" value="accept">
+              <button type="submit" class="btn btn-success btn-sm fw-bold"><i class="bi bi-check-circle"></i> Accept Request</button>
+            </form>
+            <form method="post" action="/donor/request/{{ req.id }}/respond" class="d-inline">
+              <input type="hidden" name="_csrf" value="{{ session.csrf_token }}">
+              <input type="hidden" name="action" value="decline">
+              <button type="submit" class="btn btn-outline-danger btn-sm">Decline</button>
+            </form>
+          </div>
+        {% elif req.status == 'ACCEPTED' %}
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-info text-dark"><i class="bi bi-check2"></i> Accepted (Awaiting Organ Readiness)</span>
+            <form method="post" action="/donor/request/{{ req.id }}/mark-available" class="d-inline">
+              <input type="hidden" name="_csrf" value="{{ session.csrf_token }}">
+              <button type="submit" class="btn btn-warning btn-sm fw-bold shadow-sm"><i class="bi bi-bell-fill"></i> Mark Organ Available Now</button>
+            </form>
+          </div>
+        {% elif req.status == 'ORGAN_AVAILABLE' %}
+          <span class="badge bg-success p-2"><i class="bi bi-check-circle-fill"></i> Organ Marked Available (Recipient Notified)</span>
+        {% else %}
+          <span class="badge bg-danger">{{ req.status }}</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty">No incoming patient donation requests yet.</div>
+  {% endif %}
+</div>
+
+<!-- Donor View: Notifications & Registration Updates -->
+<div class="panel mt-4" id="donor-notifications">
+  <div class="panel-head">
+    <div>
+      <div class="eyebrow">REGISTRATION & ALERTS</div>
+      <h3>My Notifications & Registration Updates</h3>
+      <p>Direct updates regarding your donor registration, patient donation requests, and verification</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge bg-primary">{{ notifications|length if notifications else 0 }} Updates</span>
+      <a href="/notifications" class="btn btn-sm btn-outline-primary"><i class="bi bi-bell"></i> Full History</a>
+    </div>
+  </div>
+  {% if notifications %}
+    {% for notif in notifications %}
+    <div class="match-row p-3 mb-2 rounded-3" style="border: 1px solid #edf0f2; background: #fafbfc;">
+      <div class="avatar" style="background: #e0e7ff; color: #4f46e5;">
+        <i class="bi bi-bell-fill"></i>
+      </div>
+      <div class="flex-grow-1">
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <b>{{ notif.title }}</b>
+          <span class="badge bg-secondary">{{ notif.category }}</span>
+        </div>
+        <p class="mb-0 text-secondary" style="font-size: 13px;">{{ notif.message }}</p>
+        <small class="text-muted">{{ notif.created_at.strftime('%d %b %Y, %H:%M') }}</small>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty">No notifications yet. You will be alerted when patient requests or account status updates occur.</div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if role_key == 'recipient' %}
+<!-- Recipient View: Dashboard Notification Center -->
+<div class="panel mt-4" id="notifications">
+  <div class="panel-head">
+    <div>
+      <div class="eyebrow">PATIENT ALERTS & NOTIFICATIONS</div>
+      <h3>My Dashboard Notifications</h3>
+      <p>Direct updates regarding kidney donor availability, waiting list status, and clinical reviews</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge bg-primary">{{ notifications|length if notifications else 0 }} Updates</span>
+      <a href="/notifications" class="btn btn-sm btn-outline-primary"><i class="bi bi-bell"></i> Full History</a>
+    </div>
+  </div>
+  {% if notifications %}
+    {% for notif in notifications %}
+    <div class="match-row p-3 mb-2 rounded-3" style="border: 1px solid #edf0f2; background: {% if notif.category == 'DONOR_AVAILABLE' %}#f0fdf4; border-color: #bbf7d0;{% elif notif.category == 'NO_DONOR_AVAILABLE' %}#fffbeb; border-color: #fde68a;{% elif notif.category == 'DOCTOR_ACCEPTED' %}#ecfdf5; border-color: #6ee7b7;{% elif notif.category == 'DOCTOR_REJECTED' %}#fef2f2; border-color: #fca5a5;{% else %}#fafbfc;{% endif %};">
+      <div class="avatar" style="background: {% if notif.category == 'DONOR_AVAILABLE' %}#dcfce7; color: #16a34a;{% elif notif.category == 'NO_DONOR_AVAILABLE' %}#fef3c7; color: #d97706;{% elif notif.category == 'DOCTOR_ACCEPTED' %}#d1fae5; color: #059669;{% elif notif.category == 'DOCTOR_REJECTED' %}#fee2e2; color: #dc2626;{% else %}#e0e7ff; color: #4f46e5;{% endif %}">
+        <i class="bi {% if notif.category == 'DONOR_AVAILABLE' %}bi-stars{% elif notif.category == 'NO_DONOR_AVAILABLE' %}bi-hourglass-split{% elif notif.category == 'DOCTOR_ACCEPTED' %}bi-check-circle-fill{% elif notif.category == 'DOCTOR_REJECTED' %}bi-x-circle-fill{% else %}bi-bell-fill{% endif %}"></i>
+      </div>
+      <div class="flex-grow-1">
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <b>{{ notif.title }}</b>
+          <span class="badge {% if notif.category == 'DONOR_AVAILABLE' %}bg-success{% elif notif.category == 'NO_DONOR_AVAILABLE' %}bg-warning text-dark{% elif notif.category == 'DOCTOR_ACCEPTED' %}bg-success{% elif notif.category == 'DOCTOR_REJECTED' %}bg-danger{% else %}bg-secondary{% endif %}">{{ notif.category }}</span>
+        </div>
+        <p class="mb-0 text-secondary" style="font-size: 13px;">{{ notif.message }}</p>
+        <small class="text-muted">{{ notif.created_at.strftime('%d %b %Y, %H:%M') }}</small>
+      </div>
+      {% if notif.category == 'DONOR_AVAILABLE' %}
+      <a href="#search" class="btn btn-sm btn-success fw-semibold"><i class="bi bi-arrow-down-circle"></i> View Donor Match</a>
+      {% endif %}
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty">
+      <i class="bi bi-bell-slash fs-3 d-block mb-2 text-secondary"></i>
+      No notifications yet. You will be alerted right here on your dashboard the moment a matching kidney donor becomes available.
+    </div>
+  {% endif %}
+</div>
+
+<!-- Recipient View: Doctor Clinical Review & Request Decisions -->
+<div class="panel mt-4" id="doctor-decisions">
+  <div class="panel-head">
+    <div>
+      <div class="eyebrow">CLINICAL GOVERNANCE</div>
+      <h3>Doctor Decisions & Clinical Approvals</h3>
+      <p>Status of doctor clinical reviews and approvals for your {{ profile.organ if profile else 'Kidney' }} transplant requests</p>
+    </div>
+    <span class="badge bg-primary">{{ matches|length }} Clinical Evaluations</span>
+  </div>
+  {% if matches %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Case ID</th>
+            <th>Matched Donor</th>
+            <th>Match Score</th>
+            <th>Doctor Decision Status</th>
+            <th>Reviewing Clinician</th>
+            <th>Clinical Notes / Rationale</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in matches %}
+          <tr>
+            <td>
+              <span class="fw-bold">#{{ m.id }}</span>
+            </td>
+            <td>
+              <b>{{ m.donor.name }}</b>
+              <small class="d-block text-secondary">{{ m.donor.organ }} · Blood {{ m.donor.blood_group }} · {{ m.donor.location }}</small>
+            </td>
+            <td>
+              <span class="badge bg-light text-dark border fw-bold fs-6">{{ '%.1f'|format(m.score) }}%</span>
+            </td>
+            <td>
+              {% if m.doctor_decision == 'ACCEPT' or m.workflow_state in ['HOSPITAL_PENDING','ADMIN_PENDING','ADMIN_VERIFIED','ROUTE_CALCULATED','READY_FOR_TRANSPORT','IN_TRANSIT','ARRIVED','COMPLETED'] %}
+                <span class="badge bg-success p-2">
+                  <i class="bi bi-check-circle-fill"></i> Accepted by Doctor
+                </span>
+              {% elif m.doctor_decision == 'REJECT' or m.workflow_state == 'DOCTOR_REJECTED' %}
+                <span class="badge bg-danger p-2">
+                  <i class="bi bi-x-circle-fill"></i> Rejected by Doctor
+                </span>
+              {% else %}
+                <span class="badge bg-warning text-dark p-2">
+                  <i class="bi bi-hourglass-split"></i> Pending Doctor Review
+                </span>
+              {% endif %}
+            </td>
+            <td>
+              {% if m.doctor %}
+                <i class="bi bi-person-badge text-primary"></i> {{ m.doctor.name }}
+              {% else %}
+                <span class="text-secondary"><i class="bi bi-hospital"></i> Medical Board Doctor</span>
+              {% endif %}
+            </td>
+            <td>
+              <small class="text-secondary">
+                {{ m.doctor_reason if m.doctor_reason else ('Approved for clinical transplant protocol' if (m.doctor_decision == 'ACCEPT' or m.workflow_state in ['HOSPITAL_PENDING','ADMIN_PENDING','ADMIN_VERIFIED','ROUTE_CALCULATED','READY_FOR_TRANSPORT','IN_TRANSIT','ARRIVED','COMPLETED']) else ('Under standard medical review' if not m.doctor_decision else 'Declined during clinical evaluation')) }}
+              </small>
+            </td>
+            <td>
+              <small class="text-secondary">{{ m.created_at.strftime('%d %b %Y') }}</small>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">
+      <i class="bi bi-clipboard-pulse fs-3 d-block mb-2 text-secondary"></i>
+      No clinical cases submitted for doctor review yet. When you request a donor or AI matching generates a candidate, the assigned doctor's decision will appear here.
+    </div>
+  {% endif %}
+</div>
+
+<!-- Recipient View: Sent Donation Requests -->
+<div class="panel mt-4" id="sent-requests">
+  <div class="panel-head">
+    <div>
+      <h3>My Donation Requests & Organ Readiness Status</h3>
+      <p>Status of direct donation requests you sent to prospective kidney donors</p>
+    </div>
+    <span class="badge bg-primary">{{ sent_requests|length }} Sent</span>
+  </div>
+  {% if sent_requests %}
+    {% for req in sent_requests %}
+    <div class="match-row p-3 mb-2 rounded-3 {% if req.status == 'ORGAN_AVAILABLE' %}border-success bg-light{% endif %}" style="border: 1px solid #edf0f2;">
+      <div class="avatar {% if req.status == 'ORGAN_AVAILABLE' %}bg-success text-white{% else %}bg-primary text-white{% endif %}">
+        <i class="bi {% if req.status == 'ORGAN_AVAILABLE' %}bi-heart-pulse-fill{% else %}bi-person-heart{% endif %}"></i>
+      </div>
+      <div class="flex-grow-1">
+        <div class="d-flex align-items-center gap-2">
+          <b>Donor: {{ req.donor.name }}</b>
+          <span class="badge bg-light text-dark border">{{ req.donor.blood_group }}</span>
+          <span class="badge bg-light text-dark border">{{ req.donor.location }}</span>
+        </div>
+        <small class="text-secondary">Organ: <b>{{ req.organ }}</b> · Compatibility Score: <b>{{ '%.1f'|format(req.score) }}%</b> · Sent: {{ req.created_at.strftime('%d %b %Y, %H:%M') }}</small>
+      </div>
+      <div>
+        {% if req.status == 'REQUESTED' %}
+          <span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split"></i> Request Sent (Waiting for Donor Acceptance)</span>
+        {% elif req.status == 'ACCEPTED' %}
+          <span class="badge bg-info text-dark"><i class="bi bi-check2"></i> Donor Accepted! Organ Pending Readiness</span>
+        {% elif req.status == 'ORGAN_AVAILABLE' %}
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-success p-2 fs-6"><i class="bi bi-check-circle-fill"></i> ORGAN IS AVAILABLE NOW!</span>
+            <a href="/notifications" class="btn btn-sm btn-outline-success">View Alert</a>
+          </div>
+        {% elif req.status == 'REJECTED' %}
+          <span class="badge bg-danger">Declined by Donor</span>
+        {% else %}
+          <span class="badge bg-secondary">{{ req.status }}</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty">You have not sent any donation requests yet. Search matching kidney donors below to send a request!</div>
+  {% endif %}
+</div>
+
+<!-- Recipient View: Search & Find Matching Kidney Donors Ranked by Score -->
+<div class="panel mt-4" id="search">
+  <div class="panel-head">
+    <div>
+      <div class="eyebrow">{{ (profile.organ if profile else 'Kidney')|upper }} DONOR MATCHING & RANKING</div>
+      <h3>Compatible {{ profile.organ if profile else 'Kidney' }} Donors Ranked by Matching Score</h3>
+      <p>Donors evaluated for your blood group and parameters, ranked by AI matching score</p>
+    </div>
+    <span class="badge-soft">{{ candidate_donors|length }} Candidates Evaluated</span>
+  </div>
+  {% if allocation_locked %}
+  <div class="alert alert-info d-flex align-items-center gap-2 mb-3">
+    <i class="bi bi-lock-fill fs-5"></i>
+    <div><b>Active Request Locked:</b> {{ allocation_lock_reason }}</div>
+  </div>
+  {% endif %}
+  {% if candidate_donors %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Rank</th>
+            <th>Donor Name</th>
+            <th>Blood Group</th>
+            <th>Location</th>
+            <th>AI Match Score</th>
+            <th>Organ Status</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in candidate_donors %}
+          {% set d = item.donor %}
+          <tr>
+            <td>
+              <span class="badge bg-secondary rounded-pill">#{{ loop.index }}</span>
+            </td>
+            <td>
+              <b>{{ d.name }}</b>
+              {% if d.organ == 'Heart' and d.heart_profile %}
+              <small class="d-block text-secondary">Age: {{ d.age }} · LVEF {{ '%.1f'|format(d.heart_profile.lvef) }}% · {{ d.heart_profile.rv_function }}</small>
+              {% else %}
+              <small class="d-block text-secondary">Age: {{ d.age }} · HLA Match: {{ d.hla_match }}%</small>
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge {% if item.is_compatible %}bg-success{% else %}bg-secondary{% endif %}">
+                {{ d.blood_group }} {% if d.blood_group == (profile.blood_group if profile else '') %}(Exact Match){% elif item.is_compatible %}(Compatible with {{ profile.blood_group if profile else '' }}){% else %}(Incompatible){% endif %}
+              </span>
+            </td>
+            <td><i class="bi bi-geo-alt text-danger"></i> {{ d.location }}</td>
+            <td>
+              <span class="fw-bold fs-6 {% if item.score >= 85 %}text-success{% elif item.score >= 70 %}text-primary{% else %}text-secondary{% endif %}">
+                {{ item.score }}%
+              </span>
+            </td>
+            <td>
+              {% if not item.donor_verified %}
+                <span class="badge bg-warning text-dark"><i class="bi bi-shield-lock"></i> Donor Pending Admin Verification</span>
+              {% elif d.status == 'Available' %}
+                <span class="badge bg-success"><i class="bi bi-check-circle"></i> Organ Available</span>
+              {% else %}
+                <span class="badge bg-secondary"><i class="bi bi-clock"></i> Pledged (Not Available Yet)</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              {% if item.request %}
+                {% if item.request.status == 'REQUESTED' %}
+                  <span class="badge bg-warning text-dark"><i class="bi bi-send-check"></i> Request Sent</span>
+                {% elif item.request.status == 'ACCEPTED' %}
+                  <span class="badge bg-info text-dark"><i class="bi bi-check2"></i> Donor Accepted</span>
+                {% elif item.request.status == 'ORGAN_AVAILABLE' %}
+                  <span class="badge bg-success"><i class="bi bi-heart-fill"></i> Organ Available!</span>
+                {% else %}
+                  <span class="badge bg-secondary">{{ item.request.status }}</span>
+                {% endif %}
+              {% elif not (current_user.profile and current_user.profile.verification_status == 'Verified') %}
+                <button type="button" class="btn btn-secondary btn-sm fw-bold" disabled title="Admin verification required before sending donation requests">
+                  <i class="bi bi-lock-fill"></i> Verification Required
+                </button>
+              {% elif not item.donor_verified %}
+                <button type="button" class="btn btn-secondary btn-sm fw-bold" disabled title="Request will unlock after Admin verifies this donor's account">
+                  <i class="bi bi-lock-fill"></i> Donor Unverified
+                </button>
+              {% elif allocation_locked %}
+                <button type="button" class="btn btn-secondary btn-sm fw-bold" disabled title="You already have a confirmed or completed organ allocation">
+                  <i class="bi bi-lock-fill"></i> Request Locked
+                </button>
+              {% elif d.status != 'Available' %}
+                <button type="button" class="btn btn-secondary btn-sm fw-bold" disabled title="Organ not available yet">
+                  <i class="bi bi-slash-circle"></i> Organ Not Available
+                </button>
+              {% else %}
+                <form method="post" action="/patient/send-request" class="d-inline">
+                  <input type="hidden" name="_csrf" value="{{ session.csrf_token }}">
+                  <input type="hidden" name="donor_id" value="{{ d.id }}">
+                  <button type="submit" class="btn btn-primary btn-sm fw-bold">
+                    <i class="bi bi-send-fill"></i> Send Request to Donor
+                  </button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">No matching kidney donors found in registry for your parameters.</div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if role_key in ['admin','doctor','hospital'] %}
+<div class="panel mt-4" id="matches">
+  <div class="panel-head">
+    <div>
+      <h3>{{ 'Recent Activity' if role_key in ['admin','hospital'] else 'Clinical Matching Cases' }}</h3>
+      <p>Latest verified cases for clinical and operational coordination</p>
+    </div>
+  </div>
+  {% if recent %}
+    {% for item in recent %}
+      {% if role_key == 'hospital' %}
+        <div class="match-row">
+          <div class="avatar"><i class="bi bi-truck"></i></div>
+          <div class="flex-grow-1">
+            <b>Transport #{{ item.id }}</b>
+            <small>{{ item.source }} → {{ item.destination }} · {{ item.distance|round(0) }} km · {{ item.eta|round(1) }} hr</small>
+          </div>
+          <span class="status {{ item.status|lower|replace(' ','-') }}">{{ item.status }}</span>
+        </div>
+      {% else %}
+        <div class="match-row">
+          <div class="avatar">{{ item.donor.name[0] }}</div>
+          <div class="flex-grow-1">
+            <b><a href="/case/{{item.id}}" class="text-decoration-none">{{ item.donor.name }} <span class="arrow">→</span> {{ item.recipient.name }}</a></b>
+            <small>{{ item.donor.organ }} · Priority {{'%.0f'|format(item.priority_score or 0)}}%</small>
+          </div>
+          <div class="score">{{ '%.1f'|format(item.score) }}%</div>
+          <span class="status {{ item.status|lower }}">{{ item.status }}</span>
+        </div>
+      {% endif %}
+    {% endfor %}
+  {% else %}
+    <div class="empty">No activity yet.</div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if role_key in ['donor', 'recipient', 'doctor', 'admin'] %}
+<div class="panel mt-4" id="transport-progress">
+  <div class="panel-head">
+    <div>
+      <div class="eyebrow">ORGAN TRANSPORTATION &amp; DELIVERY TRACKING</div>
+      <h3>
+        {% if role_key == 'donor' %}Donation Dispatch &amp; Completion Status
+        {% elif role_key == 'recipient' %}Organ Dispatch &amp; Expected Arrival Updates
+        {% elif role_key == 'doctor' %}Authorized Case Transportation &amp; Progress
+        {% else %}System-Wide Transportation Statistics &amp; Case Status{% endif %}
+      </h3>
+      <p class="muted">
+        {% if role_key == 'donor' %}Privacy-protected dispatch updates (recipient identity and live vehicle location hidden).
+        {% elif role_key == 'recipient' %}Dispatch readiness, ETA, and hospital delivery confirmation (donor identity and exact GPS restricted).
+        {% elif role_key == 'doctor' %}Selected transport route, ETA, status, and delivery progress for your approved cases.
+        {% else %}Overall network transport volume and authorized case status (exact vehicle GPS restricted).{% endif %}
+      </p>
+    </div>
+    {% if role_key in ['admin', 'doctor'] %}
+    <a href="/transport" class="btn btn-sm btn-outline-primary"><i class="bi bi-truck"></i> Transport Monitor</a>
+    {% endif %}
+  </div>
+
+  {% if role_key == 'admin' and transport_stats %}
+  <div class="stats mb-3">
+    <div class="stat"><div><span>Total Plans</span><b>{{ transport_stats.total }}</b><small>Authorized transports</small></div><i class="bi bi-truck"></i></div>
+    <div class="stat"><div><span>In Transit</span><b class="text-primary">{{ transport_stats.in_transit }}</b><small>Active corridor</small></div><i class="bi bi-broadcast"></i></div>
+    <div class="stat"><div><span>Delayed</span><b class="text-warning">{{ transport_stats.delayed }}</b><small>Traffic/route alert</small></div><i class="bi bi-exclamation-triangle"></i></div>
+    <div class="stat"><div><span>Delivered</span><b class="text-success">{{ transport_stats.delivered }}</b><small>Confirmed arrivals</small></div><i class="bi bi-box-seam"></i></div>
+  </div>
+  {% endif %}
+
+  {% if transport_cards %}
+    {% for tc in transport_cards %}
+    <div class="match-row flex-wrap gap-2">
+      <div class="avatar bg-dark text-white"><i class="bi bi-truck"></i></div>
+      <div class="flex-grow-1">
+        {% if role_key == 'donor' %}
+          <b>{{ tc.case_code }} · Donation Status: {{ tc.donation_status }}</b>
+          <small>Dispatch Status: <b>{{ tc.dispatch_status }}</b>{% if tc.delivered_at %} · Delivered {{ tc.delivered_at }}{% endif %}</small>
+        {% elif role_key == 'recipient' %}
+          <b>{{ tc.case_code }} · Match: {{ tc.match_status }}</b>
+          <small>Dispatch: <b>{{ tc.dispatch_status }}</b> · Destination Hospital: {{ tc.destination_hospital }} · Expected Arrival: <b>{{ tc.expected_arrival_at }}</b>{% if tc.delivered_at %} · Delivered {{ tc.delivered_at }}{% endif %}</small>
+          <div class="progress mt-1" style="height: 6px; max-width: 280px;">
+            <div class="progress-bar bg-success" style="width: {{ tc.progress_pct }}%;"></div>
+          </div>
+        {% elif role_key == 'doctor' %}
+          <b>{{ tc.case_code }} · {{ tc.source }} → {{ tc.destination }}</b>
+          <small>Route: <b>{{ tc.selected_route_label }}</b> · ETA: <b>{{ tc.eta_hours }} hr</b> ({{ tc.eta_display }}) · Progress: {{ tc.progress_pct }}%</small>
+          <div class="progress mt-1" style="height: 6px; max-width: 280px;">
+            <div class="progress-bar bg-primary" style="width: {{ tc.progress_pct }}%;"></div>
+          </div>
+        {% else %}
+          <b>{{ tc.case_code }} · {{ tc.source }} → {{ tc.destination }}</b>
+          <small>Route: {{ tc.selected_route_label }} · Distance: {{ tc.distance_km }} km · ETA: {{ tc.eta_hours }} hr · GPS: {{ tc.gps_status }}</small>
+        {% endif %}
+      </div>
+      <span class="status {{ (tc.dispatch_status or tc.status_label)|lower|replace(' ','-') }}">{{ tc.dispatch_status or tc.status_label }}</span>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty">No active organ transportation records for your account yet.</div>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="disclaimer">
+  <i class="bi bi-info-circle me-1"></i> LifeLink-AI is a decision-support prototype. AI outputs do not replace clinical judgment, consent, or authorized transplant procedures.
+</div>
+{% endblock %}

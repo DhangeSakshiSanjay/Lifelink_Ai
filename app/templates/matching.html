@@ -1,0 +1,109 @@
+{% extends 'base.html' %}{% block title %}AI Matching · LifeLink-AI{% endblock %}{% block content %}
+<div class="topbar">
+  <div>
+    <div class="eyebrow">INTELLIGENT MATCHING ENGINE</div>
+    <h1>Multi-Factor AI Donor Ranking</h1>
+    <p class="muted">Eligibility gate → medical factors → ML probability → priority → transport feasibility →
+      explainable ranking.</p>
+  </div><span class="security-pill"><i class="bi bi-cpu"></i> Research decision support</span>
+</div>
+<div class="panel filter-panel">
+  <form class="row g-3 align-items-end">
+    <div class="col-lg-3"><label>Organ module</label><select name="organ" onchange="this.form.submit()" class="form-select form-select-lg"><option value="" {% if not organ_filter %}selected{% endif %}>All Organs</option>{% for o in organs %}<option value="{{o}}" {% if organ_filter==o %}selected{% endif %}>{{o}}</option>{% endfor %}</select></div>
+    <div class="col-lg-6"><label>Recipient request</label><select name="recipient_id"
+        class="form-select form-select-lg">{% for r in recipients %}<option value="{{r.id}}" {% if selected and
+          selected.id==r.id %}selected{% endif %}>{{r.name}} · {{r.organ}} · {{r.blood_group}} · {{r.urgency}} · waiting
+          {{r.waiting_days}} days</option>{% endfor %}</select></div>
+    <div class="col-lg-3"><button class="btn btn-primary btn-lg w-100"><i class="bi bi-stars"></i> Run AI
+        Ranking</button></div>
+  </form>
+</div>
+{% if selected %}<div class="recipient-banner">
+  <div class="avatar big">{{selected.name[0]}}</div>
+  <div>
+    <div class="eyebrow">SELECTED RECIPIENT</div>
+    <h3>{{selected.name}} <span class="status {{selected.urgency|lower}}">{{selected.urgency}}</span></h3>
+    <p>{{selected.organ}} · {{selected.blood_group}} · {{selected.location}} · waiting {{selected.waiting_days}} days
+    </p>
+  </div>
+  <div class="ms-auto text-end"><span class="muted">Compatible candidates</span><strong
+      class="candidate-count">{{rows|length}}</strong></div>
+</div>
+<div class="panel mt-4">
+  <div class="panel-head">
+    <div>
+      <h3>Ranked compatible donors</h3>
+      <p>Hard compatibility is checked before the AI ranking stage.</p>
+    </div><span class="badge-soft"><i class="bi bi-diagram-3"></i> Multi-objective</span>
+  </div>
+  {% if kidney_report and kidney_report.ranked_candidates %}
+  <div class="p-3 mb-3 rounded-3" style="background: rgba(13, 110, 253, 0.08); border: 1px solid rgba(13, 110, 253, 0.2);">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div>
+        <span class="badge bg-primary me-2"><i class="bi bi-heart-pulse"></i> Kidney Clinical Screening</span>
+        <span class="small text-secondary">Evaluated {{kidney_report.total_candidates}} available donors ({{kidney_report.eligible_count}} passed mandatory medical &amp; blood eligibility; {{kidney_report.suitable_count}} suitable, ranked highest to lowest compatibility).</span>
+      </div>
+      <span class="badge bg-success-subtle text-success border border-success-subtle">Eligibility Gate Active</span>
+    </div>
+  </div>
+  {% endif %}
+  {% if heart_report and heart_report.ranked_candidates %}
+  <div class="p-3 mb-3 rounded-3" style="background: rgba(220, 53, 69, 0.08); border: 1px solid rgba(220, 53, 69, 0.2);">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div>
+        <span class="badge bg-danger me-2"><i class="bi bi-heart-pulse"></i> Heart Clinical Screening</span>
+        <span class="small text-secondary">Evaluated {{heart_report.total_candidates}} available heart donors ({{heart_report.eligible_count}} passed mandatory ABO, LVEF, RV, PVR, PHM &amp; ischemic eligibility; {{heart_report.suitable_count}} suitable).</span>
+      </div>
+      <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Doctor Review Required</span>
+    </div>
+  </div>
+  {% endif %}
+  {% for d,result in rows %}<div class="candidate">
+    <div class="rank">{{loop.index}}</div>
+    <div class="avatar big">{{d.name[0]}}</div>
+    <div class="flex-grow-1">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <h4>{{d.name}}</h4>{% if d.organ == 'Heart' and d.heart_profile %}<span class="muted small">{{d.organ}} · {{d.blood_group}} · Age {{d.age}} · {{d.heart_profile.gender}} · LVEF {{'%.1f'|format(d.heart_profile.lvef)}}% · RV {{d.heart_profile.rv_function}} · BSA {{d.heart_profile.bsa or '—'}} · {{d.location}} · Approval {{d.medical_approval or 'Yes'}}</span>{% else %}<span class="muted small">{{d.organ}} · {{d.blood_group}} · Age {{d.age}} · Weight {{d.weight or 65.0}} kg · {{d.location}} · Approval {{d.medical_approval or 'Yes'}} · Health {{'%.2f'|format(d.organ_health_score if d.organ_health_score is not none else 0.85)}} ({{d.organ_condition_alert or 'Normal'}})</span>{% endif %}
+        </div>
+        <div class="text-end"><strong class="score score-large">{{'%.1f'|format(result.score)}}%</strong>
+          <div class="small muted">Match Score · Compatibility {{'%.1f'|format(result.ml_score)}}%</div>
+        </div>
+      </div>
+      <div class="score-track">
+        <div style="width:{{[result.score,100]|min}}%"></div>
+      </div>
+      <div class="tags"><span>Compatibility {{'%.1f'|format(result.ml_score)}}%</span><span>Priority
+          {{'%.1f'|format(result.priority)}}%</span><span>Risk {{result.risk}}</span><span>Transport {{result.breakdown.transport_feasibility|round(0)}}%</span></div>
+      <div class="explain-box">
+        <div><i class="bi bi-diagram-3"></i> <b>Hierarchical matching passed</b></div>
+        <div class="reason-list"><span><i class="bi bi-check-circle-fill"></i> Organ match</span><span><i
+              class="bi bi-check-circle-fill"></i> {{ 'ABO compatibility' if d.organ == 'Heart' else 'Blood compatibility' }}</span><span><i
+              class="bi bi-check-circle-fill"></i> Donor available</span><span><i class="bi bi-check-circle-fill"></i>
+            Recipient waiting</span>{% if d.organ == 'Heart' %}<span><i class="bi bi-check-circle-fill"></i> LVEF/RV/PVR/PHM gates</span>{% endif %}</div>
+        <div><i class="bi bi-lightbulb"></i> <b>Why this candidate?</b></div>
+        <div class="reason-list">{% for rr in result.reasons %}<span><i class="bi bi-check-circle-fill"></i>
+            {{rr[0]}}</span>{% endfor %}</div>
+        <details>
+          <summary>Multi-factor clinical breakdown</summary>
+          <div class="shap-list">{% for k,v in result.breakdown.items() if k != 'weights' %}<div><span>{{k|replace('_','
+                ')|title}}</span><b>{{'%.1f'|format(v)}}%</b></div>{% endfor %}</div>
+          <div class="shap-list mt-2">{% for x in result.shap[:5] %}<div><span>{{x.feature|replace('_','
+                ')|title}}</span><b>{{'+' if x.impact>=0 else ''}}{{'%.3f'|format(x.impact)}}</b></div>{% endfor %}
+          </div>
+        </details>
+        <p class="small muted mt-2 mb-0">{{result.explanation|join(' ')}}</p>
+      </div>
+    </div>
+    <div class="d-flex flex-column gap-2">
+      <form method="post" action="/match/{{d.id}}/{{selected.id}}"><button class="btn btn-outline-primary">Send for
+          review <i class="bi bi-arrow-right"></i></button></form>
+    </div>
+  </div>{% else %}<div class="empty"><i class="bi bi-search"></i>
+    <h4>No eligible donor found</h4>
+    <p>Try another recipient or update the registry.</p>
+  </div>{% endfor %}
+</div>
+{% else %}<div class="empty panel">No waiting recipients are available.</div>{% endif %}
+<div class="disclaimer"><i class="bi bi-info-circle"></i> Compatibility scores are automated decision support only and NOT clinical surgery guarantees. An authorized doctor must make the final medical decision.
+</div>{% endblock %}

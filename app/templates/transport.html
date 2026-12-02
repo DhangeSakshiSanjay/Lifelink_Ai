@@ -1,0 +1,818 @@
+{% extends 'base.html' %}
+{% block title %}Organ Transport & Live GPS · LifeLink-AI{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <div class="eyebrow">MAHARASHTRA ORGAN TRANSIT NETWORK</div>
+    <h1>Organ Transport &amp; Live GPS</h1>
+    <p class="muted">
+      {% if current_user.role == 'Doctor' %}
+      Monitor approved case transport route, ETA, and delivery progress.
+      {% else %}
+      Select verified Maharashtra district hospitals, compare alternative routes, and track live organ transit.
+      {% endif %}
+    </p>
+  </div>
+  <span class="security-pill"><i class="bi bi-hospital-fill"></i> {{ hospitals|length }} Verified Hospitals</span>
+</div>
+
+{% if show_planner %}
+<!-- Clean Simulation-Lab-Style Selector Panel (Hospital Name Only) -->
+<div class="panel mb-4">
+  <form id="hospitalRouteForm" class="row g-3 align-items-end">
+    <input type="hidden" name="_csrf" value="{{ session.csrf_token }}">
+    <div class="col-md-3">
+      <label class="form-label fw-bold"><i class="bi bi-hospital text-danger"></i> Pickup Hospital</label>
+      <select id="srcHospitalSelect" class="form-select form-select-lg" required>
+        {% for h in hospitals|sort(attribute='name') %}
+        <option value="{{ h.hospital_user_id }}" {% if h.city=='Nashik' %}selected{% endif %}>{{ h.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label fw-bold"><i class="bi bi-hospital-fill text-success"></i> Delivery Hospital</label>
+      <select id="dstHospitalSelect" class="form-select form-select-lg" required>
+        {% for h in hospitals|sort(attribute='name') %}
+        <option value="{{ h.hospital_user_id }}" {% if h.city=='Mumbai' %}selected{% endif %}>{{ h.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label fw-bold"><i class="bi bi-heart-pulse text-danger"></i> Organ Type</label>
+      <select id="routeOrgan" name="organ" class="form-select form-select-lg">
+        <option value="Kidney" selected>Kidney (24–36 hr)</option>
+        <option value="Heart">Heart (4–6 hr)</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label fw-bold">Elapsed Since Harvest (hr)</label>
+      <input type="number" id="routeHarvestHours" name="harvest_hours" min="0" max="36" step="0.5" value="0"
+        class="form-control form-control-lg" placeholder="0">
+    </div>
+    <div class="col-md-1">
+      <label class="form-label fw-bold">Traffic</label>
+      <select id="routeTraffic" class="form-select form-select-lg">
+        <option value="LOW">LOW</option>
+        <option value="MEDIUM">MED</option>
+        <option value="HIGH">HIGH</option>
+        <option value="VERY_HIGH">V.HIGH</option>
+      </select>
+    </div>
+    <div class="col-md-1">
+      <label class="form-label fw-bold">Mode</label>
+      <select id="routeMode" class="form-select form-select-lg">
+        <option value="GROUND">GROUND</option>
+        <option value="EMERGENCY_GROUND">EMERG</option>
+        <option value="AIR_AMBULANCE">AIR</option>
+      </select>
+    </div>
+    <div class="col-12 mt-3">
+      <button type="submit" class="btn btn-primary btn-lg w-100" id="calcHospitalRouteBtn">
+        <i class="bi bi-bezier2"></i> Calculate Routes &amp; Check Organ Time Feasibility
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- Interactive Leaflet Graph & Google-Maps-Style Distance Pills + Live Tracking -->
+<div class="panel map-panel mb-4">
+  <div class="panel-head d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <div class="eyebrow">INTERACTIVE ROUTE GRAPH · LIVE GPS &amp; MULTI-PATH MAP</div>
+      <h3 id="mapTitle">Select Verified Hospitals Above</h3>
+      <p id="mapSubtitle" class="text-secondary mb-0">Click any route pill on the map or any card below to switch paths.
+      </p>
+    </div>
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+      <button type="button" class="btn btn-sm btn-outline-success fw-bold" id="toggleLiveTrackBtn">
+        <i class="bi bi-broadcast"></i> Live Track Preview: OFF
+      </button>
+      {% if current_user.role == 'Hospital' and transport_cards %}
+      <button type="button" class="btn btn-sm btn-dark fw-bold" id="shareDeviceGpsBtn"
+        data-tid="{{ transport_cards[0].id }}">
+        <i class="bi bi-crosshair"></i> Share Live GPS
+      </button>
+      {% endif %}
+      <span class="badge bg-success" id="mapFeasibleBadge">READY</span>
+      <span class="badge bg-primary" id="mapModeBadge">GROUND</span>
+    </div>
+  </div>
+
+  <div id="routeMap" class="interactive-map"
+    style="height: 450px; border-radius: 14px; border: 1px solid #e2e8f0; margin-top: 15px;"></div>
+
+  <!-- Live Tracking Status Strip -->
+  <div
+    class="mt-3 p-2 px-3 rounded-3 border bg-light d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div class="small">
+      <span class="badge bg-secondary me-2" id="liveSourceBadge">READY</span>
+      <span id="liveTrackStatusText">Select a route or active transport to monitor vehicle progress.</span>
+    </div>
+    <div class="d-flex align-items-center gap-2" style="min-width: 220px;">
+      <div class="progress flex-grow-1" style="height: 8px;">
+        <div class="progress-bar bg-success" id="liveTrackBar" style="width: 0%;"></div>
+      </div>
+      <b class="small" id="liveTrackPct">0%</b>
+    </div>
+  </div>
+
+  <div class="map-info-grid mt-3">
+    <div>
+      <span>Actual Road Distance</span>
+      <b id="mapDistance" class="fs-5 text-primary">—</b>
+    </div>
+    <div>
+      <span>Direct / Straight Distance</span>
+      <b id="mapStraightDistance" class="fs-6 text-secondary">—</b>
+    </div>
+    <div>
+      <span>Estimated Travel Time</span>
+      <b id="mapEta" class="fs-5 text-dark">—</b>
+    </div>
+    <div>
+      <span>Organ Window Feasibility</span>
+      <b id="mapFeasible" class="fs-5 text-success">—</b>
+    </div>
+    <div>
+      <span>Network Path</span>
+      <b id="mapPathSummary" class="fs-6 text-truncate">—</b>
+    </div>
+  </div>
+</div>
+
+<!-- Available Alternative Routes (Exact Simulation Lab Style) -->
+<div class="panel mb-4">
+  <div class="panel-head">
+    <div>
+      <h3>Available Hospital Routes</h3>
+      <p class="muted">Click any route option to highlight it on the map above.</p>
+    </div>
+    <span class="badge-soft"><i class="bi bi-signpost-2"></i> Multi-Path Evaluation</span>
+  </div>
+  <div id="routeOptionsGrid" class="row g-3 mt-1"></div>
+</div>
+{% endif %}
+
+{% if unlocked_cases and can_manage %}
+<div class="panel mb-4">
+  <div class="panel-head">
+    <div>
+      <h3>Approved Cases Ready for Dispatch</h3>
+      <p class="muted">Doctor, Hospital, and Admin verification completed.</p>
+    </div>
+    <span class="badge bg-success">{{ unlocked_cases|length }} Unlocked</span>
+  </div>
+  {% for m in unlocked_cases %}
+  <div class="match-row flex-wrap gap-2">
+    <div class="flex-grow-1">
+      <b>Case LL-{{ '%06d'|format(m.id) }} · {{ m.donor.location }} → {{ m.recipient.location }}</b>
+      <small class="d-block text-secondary">{{ m.donor.organ }} · {{ m.donor.name }} → {{ m.recipient.name }}</small>
+    </div>
+    <form method="post" action="/route/{{ m.id }}" class="d-flex flex-wrap gap-2 align-items-center">
+      <input type="hidden" name="_csrf" value="{{ session.csrf_token }}">
+      <select name="source_hospital_id" class="form-select form-select-sm" style="max-width:220px;" required>
+        {% for h in hospitals|sort(attribute='name') %}
+        <option value="{{ h.hospital_user_id }}" {% if h.city==m.donor.location %}selected{% endif %}>{{ h.name }}
+        </option>
+        {% endfor %}
+      </select>
+      <select name="dest_hospital_id" class="form-select form-select-sm" style="max-width:220px;" required>
+        {% for h in hospitals|sort(attribute='name') %}
+        <option value="{{ h.hospital_user_id }}" {% if h.city==m.recipient.location %}selected{% endif %}>{{ h.name }}
+        </option>
+        {% endfor %}
+      </select>
+      <select name="traffic" class="form-select form-select-sm" style="width:110px;">
+        <option>LOW</option>
+        <option>MEDIUM</option>
+        <option>HIGH</option>
+        <option>VERY_HIGH</option>
+      </select>
+      <select name="mode" class="form-select form-select-sm" style="width:140px;">
+        <option>GROUND</option>
+        <option>EMERGENCY_GROUND</option>
+        <option>AIR_AMBULANCE</option>
+      </select>
+      <button class="btn btn-primary btn-sm">Assign Route</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if transport_cards %}
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <h3>Active &amp; Scheduled Case Transports</h3>
+      <p class="muted">Real-time dispatch status, GPS progress, and delivery confirmation.</p>
+    </div>
+    <span class="badge bg-dark">{{ transport_cards|length }} Cases</span>
+  </div>
+  {% for tc in transport_cards %}
+  <div class="match-row flex-wrap gap-2" data-transport-id="{{ tc.id }}">
+    <div class="flex-grow-1">
+      {% if current_user.role == 'Donor' %}
+        <b>{{ tc.case_code }} · Donation Status: {{ tc.donation_status }}</b>
+        <small class="d-block text-secondary">Dispatch Status: {{ tc.dispatch_status }}{% if tc.delivered_at %} · Delivered {{ tc.delivered_at }}{% endif %}</small>
+      {% elif current_user.role == 'Recipient' %}
+        <b>{{ tc.case_code }} · Dispatch: {{ tc.dispatch_status }}</b>
+        <small class="d-block text-secondary">Delivery Hospital: {{ tc.destination_hospital }} · Expected Arrival: {{ tc.expected_arrival_at }} · Progress {{ tc.progress_pct }}%</small>
+      {% else %}
+        <b>{{ tc.case_code }} · {{ tc.source }} → {{ tc.destination }}</b>
+        <small class="d-block text-secondary">{{ tc.selected_route_label }} · {{ tc.distance_km }} km · ETA {{ tc.eta_hours }} hr · Progress {{ tc.progress_pct }}%</small>
+      {% endif %}
+    </div>
+    <span class="badge bg-primary">{{ tc.status_label or tc.dispatch_status }}</span>
+    {% if current_user.role == 'Hospital' %}
+    <button type="button" class="btn btn-outline-primary btn-sm load-transport-map-btn" data-tid="{{ tc.id }}">Track on
+      Map</button>
+    {% endif %}
+    {% if can_manage and tc.status not in ['DELIVERED', 'COMPLETED', 'CANCELLED'] %}
+    {% if tc.status in ['PENDING', 'APPROVED', 'ROUTE_CALCULATED'] %}
+    <form method="post" action="/transport/{{ tc.id }}/status" class="d-inline">
+      <input type="hidden" name="_csrf" value="{{ session.csrf_token }}">
+      <input type="hidden" name="status" value="READY_FOR_DISPATCH">
+      <button class="btn btn-outline-info btn-sm">Ready</button>
+    </form>
+    {% endif %}
+    {% if tc.status in ['ROUTE_CALCULATED', 'READY_FOR_DISPATCH', 'READY_FOR_TRANSPORT', 'DELAYED'] %}
+    <form method="post" action="/transport/{{ tc.id }}/status" class="d-inline">
+      <input type="hidden" name="_csrf" value="{{ session.csrf_token }}">
+      <input type="hidden" name="status" value="IN_TRANSIT">
+      <button class="btn btn-primary btn-sm">Start</button>
+    </form>
+    {% endif %}
+    {% if tc.status in ['IN_TRANSIT', 'DELAYED'] %}
+    <form method="post" action="/transport/{{ tc.id }}/status" class="d-inline">
+      <input type="hidden" name="_csrf" value="{{ session.csrf_token }}">
+      <input type="hidden" name="status" value="DELIVERED">
+      <button class="btn btn-success btn-sm">Confirm Delivery</button>
+    </form>
+    {% endif %}
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+  .route-card {
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.2s ease-in-out;
+    background: #ffffff;
+  }
+
+  .route-card:hover {
+    border-color: #3b82f6;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.12);
+  }
+
+  .route-card.active {
+    border-color: #2563eb;
+    background: #f0f7ff;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+  }
+
+  .badge-shortest {
+    background: #10b981;
+    color: #fff;
+  }
+
+  .badge-medium {
+    background: #3b82f6;
+    color: #fff;
+  }
+
+  .badge-longest {
+    background: #8b5cf6;
+    color: #fff;
+  }
+
+  .gmap-pill {
+    background: #ffffff;
+    border: 2px solid #94a3b8;
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #1e293b;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.22);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .gmap-pill.active {
+    background: #1a73e8;
+    border-color: #1557b0;
+    color: #ffffff;
+    z-index: 1000 !important;
+  }
+
+  .gmap-pill small {
+    font-weight: 500;
+    opacity: 0.9;
+  }
+</style>
+
+<script>
+  (function () {
+    const SHOW_PLANNER = {{ 'true' if show_planner else 'false' }};
+    const CAN_MANAGE = {{ 'true' if can_manage else 'false' }};
+    const CSRF_TOKEN = {{ (session.get('csrf_token', '')) | tojson }};
+  let routeMap = null;
+  let routeLayers = [];
+  let markerLayers = [];
+  let pillMarkers = [];
+  let vehicleMarker = null;
+  let currentPlan = null;
+  let activeRouteIdx = 0;
+  let simTimer = null;
+  let simProgress = 0;
+  let activeTransportId = {{ transport_cards[0].id if transport_cards else 'null' }};
+
+  function initMap() {
+    const el = document.getElementById('routeMap');
+    if (!el || !window.L) return;
+    routeMap = L.map('routeMap').setView([19.55, 74.5], 7);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(routeMap);
+    routeMap.on('zoomend', () => {
+      if (currentPlan && currentPlan.routes) placeRoutePills(currentPlan.routes);
+    });
+  }
+
+  function clearLayers() {
+    if (!routeMap) return;
+    routeLayers.forEach(l => routeMap.removeLayer(l));
+    markerLayers.forEach(m => routeMap.removeLayer(m));
+    pillMarkers.forEach(p => routeMap.removeLayer(p));
+    routeLayers = [];
+    markerLayers = [];
+    pillMarkers = [];
+  }
+
+  function haversineKm(a, b) {
+    const R = 6371;
+    const dLat = (b[0] - a[0]) * Math.PI / 180;
+    const dLon = (b[1] - a[1]) * Math.PI / 180;
+    const la1 = a[0] * Math.PI / 180, la2 = b[0] * Math.PI / 180;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+
+  function interpolatePoint(coords, fraction) {
+    if (!coords || coords.length === 0) return null;
+    if (coords.length === 1 || fraction <= 0) return coords[0];
+    if (fraction >= 1) return coords[coords.length - 1];
+    let total = 0;
+    const segs = [];
+    for (let i = 0; i < coords.length - 1; i++) {
+      const d = haversineKm(coords[i], coords[i + 1]);
+      segs.push(d);
+      total += d;
+    }
+    let target = total * fraction;
+    for (let i = 0; i < segs.length; i++) {
+      if (target <= segs[i] || i === segs.length - 1) {
+        const t = segs[i] > 0 ? target / segs[i] : 0;
+        return [
+          coords[i][0] + (coords[i + 1][0] - coords[i][0]) * t,
+          coords[i][1] + (coords[i + 1][1] - coords[i][1]) * t
+        ];
+      }
+      target -= segs[i];
+    }
+    return coords[coords.length - 1];
+  }
+
+  function placeRoutePills(routes) {
+    if (!routeMap || !routes || routes.length === 0) return;
+    pillMarkers.forEach(p => routeMap.removeLayer(p));
+    pillMarkers = [];
+
+    const placedBoxes = [];
+    // Protect start & end coordinates so timing boxes never cover hospital markers
+    const firstCoords = routes[0] && routes[0].coordinates ? routes[0].coordinates : [];
+    if (firstCoords.length >= 2) {
+      [firstCoords[0], firstCoords[firstCoords.length - 1]].forEach(ep => {
+        const ptPx = routeMap.latLngToContainerPoint(ep);
+        placedBoxes.push({ x: ptPx.x, y: ptPx.y, w: 46, h: 46 });
+      });
+    }
+
+    const candidates = [0.50, 0.32, 0.68, 0.22, 0.78];
+    const offsets = [
+      [0, 0], [0, -38], [0, 38], [62, -30], [-62, 30], [72, 26], [-72, -26]
+    ];
+    const pillW = 108, pillH = 42;
+
+    const orderedPills = [...routes].sort((a, b) => (a.index === activeRouteIdx ? -1 : 1));
+    orderedPills.forEach((r) => {
+      const coords = r.coordinates || [];
+      if (coords.length < 2) return;
+      const isActive = r.index === activeRouteIdx;
+
+      let chosenPt = interpolatePoint(coords, 0.50);
+      let chosenOffset = [0, 0];
+      let bestScore = Infinity;
+
+      for (const frac of candidates) {
+        const pt = interpolatePoint(coords, frac);
+        if (!pt) continue;
+        const basePx = routeMap.latLngToContainerPoint(pt);
+        for (const [ox, oy] of offsets) {
+          const cx = basePx.x + ox;
+          const cy = basePx.y + oy;
+          let overlapPenalty = 0;
+          for (const box of placedBoxes) {
+            const dx = Math.abs(cx - box.x);
+            const dy = Math.abs(cy - box.y);
+            const minX = (pillW + box.w) / 2 + 6;
+            const minY = (pillH + box.h) / 2 + 6;
+            if (dx < minX && dy < minY) {
+              overlapPenalty += (minX - dx) * (minY - dy) + 1000;
+            }
+          }
+          const score = overlapPenalty + Math.hypot(ox, oy) * 0.1 + Math.abs(frac - 0.5) * 10;
+          if (score < bestScore) {
+            bestScore = score;
+            chosenPt = pt;
+            chosenOffset = [ox, oy];
+            if (overlapPenalty === 0 && ox === 0 && oy === 0) break;
+          }
+        }
+        if (bestScore < 5) break;
+      }
+
+      if (chosenPt) {
+        const cPx = routeMap.latLngToContainerPoint(chosenPt);
+        placedBoxes.push({
+          x: cPx.x + chosenOffset[0],
+          y: cPx.y + chosenOffset[1],
+          w: pillW,
+          h: pillH
+        });
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="gmap-pill ${isActive ? 'active' : ''}">${r.eta_formatted}<br><small>${r.distance_km} km</small></div>`,
+          iconSize: [100, 36],
+          iconAnchor: [50 - chosenOffset[0], 18 - chosenOffset[1]]
+        });
+        const pm = L.marker(chosenPt, { icon, interactive: true, zIndexOffset: isActive ? 900 : 100 }).addTo(routeMap);
+        pm.on('click', () => selectRoute(r.index));
+        pillMarkers.push(pm);
+      }
+    });
+  }
+
+  function drawAllRoutes(plan, chosenIdx) {
+    if (!routeMap || !plan || !plan.routes || plan.routes.length === 0) return;
+    clearLayers();
+    currentPlan = plan;
+    activeRouteIdx = (chosenIdx !== undefined && chosenIdx !== null) ? chosenIdx : (plan.best_route_index || 0);
+
+    const bounds = [];
+    const routes = plan.routes;
+
+    // Draw inactive alternatives first, then active selected route on top (Google Maps look)
+    const ordered = [...routes].sort((a, b) => (a.index === activeRouteIdx ? 1 : -1) - (b.index === activeRouteIdx ? 1 : -1));
+    ordered.forEach((r) => {
+      const coords = r.coordinates || [];
+      if (coords.length < 2) return;
+      coords.forEach(c => bounds.push(c));
+      const isActive = r.index === activeRouteIdx;
+      const color = isActive ? '#1a73e8' : '#64748b';
+      const poly = L.polyline(coords, {
+        color,
+        weight: isActive ? 7 : 5,
+        opacity: isActive ? 0.95 : 0.65,
+        dashArray: isActive ? null : '8, 8'
+      }).addTo(routeMap);
+
+      poly.on('click', () => selectRoute(r.index));
+      poly.on('mouseover', () => poly.setStyle({ weight: 8, opacity: 1 }));
+      poly.on('mouseout', () => poly.setStyle({ weight: isActive ? 7 : 5, opacity: isActive ? 0.95 : 0.65 }));
+      routeLayers.push(poly);
+    });
+
+    const activeRoute = routes.find(r => r.index === activeRouteIdx) || routes[0];
+    if (activeRoute && activeRoute.coordinates) {
+      activeRoute.nodes.forEach((n, idx) => {
+        const pt = activeRoute.coordinates[idx];
+        if (!pt) return;
+        const isStart = idx === 0;
+        const isEnd = idx === activeRoute.nodes.length - 1;
+        const m = L.circleMarker(pt, {
+          radius: (isStart || isEnd) ? 9 : 6,
+          fillColor: isStart ? '#10b981' : (isEnd ? '#ef4444' : '#1a73e8'),
+          color: '#ffffff',
+          weight: 2.5,
+          fillOpacity: 1
+        }).addTo(routeMap);
+        let hopNote = '';
+        if (idx > 0 && activeRoute.segment_distances && activeRoute.segment_distances[idx - 1]) {
+          const seg = activeRoute.segment_distances[idx - 1];
+          hopNote = `<br>Actual Road Segment: <b>${seg.road_km} km</b> (Direct: ${seg.straight_km} km)`;
+        } else if (idx > 0 && activeRoute.coordinates[idx - 1]) {
+          const dk = Math.round(haversineKm(activeRoute.coordinates[idx - 1], pt));
+          hopNote = `<br>Direct Segment: ~${dk} km`;
+        }
+        m.bindPopup(`<b>${isStart ? 'Pickup Hospital' : (isEnd ? 'Delivery Hospital' : 'Corridor Stop')}:</b> ${n}${hopNote}`);
+        markerLayers.push(m);
+      });
+    }
+
+    if (bounds.length > 1) {
+      routeMap.fitBounds(bounds, { padding: [55, 55] });
+    }
+    placeRoutePills(routes);
+
+    if (activeRoute) {
+      document.getElementById('mapTitle').textContent = `${plan.source} → ${plan.destination}`;
+      document.getElementById('mapSubtitle').textContent = activeRoute.nodes.join(' ➔ ');
+      document.getElementById('mapDistance').textContent = `${activeRoute.distance_km} km`;
+      const sDistEl = document.getElementById('mapStraightDistance');
+      if (sDistEl) sDistEl.textContent = `${activeRoute.straight_distance_km || activeRoute.distance_km} km`;
+      document.getElementById('mapEta').textContent = activeRoute.eta_formatted;
+      document.getElementById('mapPathSummary').textContent = activeRoute.nodes.join(' → ');
+      updateOrganFeasibilityDisplay(activeRoute);
+    }
+    renderRouteCards(routes);
+  }
+
+  function getOrganLimitConfig() {
+    const organEl = document.getElementById('routeOrgan');
+    const harvEl = document.getElementById('routeHarvestHours');
+    const organ = organEl ? organEl.value : 'Kidney';
+    const harvestHours = harvEl ? Math.max(0, parseFloat(harvEl.value || '0') || 0) : 0;
+    const isHeart = organ === 'Heart';
+    return {
+      organ,
+      harvestHours,
+      minHours: isHeart ? 4.0 : 24.0,
+      maxHours: isHeart ? 6.0 : 36.0
+    };
+  }
+
+  function updateOrganFeasibilityDisplay(route) {
+    const cfg = getOrganLimitConfig();
+    const travelHours = parseFloat(route.travel_hours || 0);
+    const totalHours = cfg.harvestHours + travelHours;
+    const withinMax = totalHours <= cfg.maxHours;
+    const withinOptimal = totalHours <= cfg.minHours;
+    const remaining = cfg.maxHours - totalHours;
+    const feasEl = document.getElementById('mapFeasible');
+    const badgeEl = document.getElementById('mapFeasibleBadge');
+
+    let statusText = '';
+    let cls = 'fs-5 text-success';
+    let badgeCls = 'badge bg-success';
+    if (!withinMax) {
+      statusText = `EXCEEDED (${totalHours.toFixed(1)}h / ${cfg.maxHours}h max)`;
+      cls = 'fs-5 text-danger';
+      badgeCls = 'badge bg-danger';
+    } else if (withinOptimal) {
+      statusText = `FEASIBLE (${totalHours.toFixed(1)}h · ${cfg.organ} ${cfg.minHours}–${cfg.maxHours}h)`;
+      cls = 'fs-5 text-success';
+      badgeCls = 'badge bg-success';
+    } else {
+      statusText = `BORDERLINE (${totalHours.toFixed(1)}h / ${cfg.maxHours}h max)`;
+      cls = 'fs-5 text-warning';
+      badgeCls = 'badge bg-warning text-dark';
+    }
+    if (feasEl) {
+      feasEl.textContent = statusText;
+      feasEl.className = cls;
+    }
+    if (badgeEl) {
+      badgeEl.textContent = withinMax
+        ? `${cfg.organ}: FEASIBLE (+${remaining.toFixed(1)} hr left)`
+        : `${cfg.organ}: TIME EXCEEDED (-${Math.abs(remaining).toFixed(1)} hr over)`;
+      badgeEl.className = badgeCls;
+    }
+  }
+
+  function renderRouteCards(routes) {
+    const grid = document.getElementById('routeOptionsGrid');
+    if (!grid) return;
+    const cfg = getOrganLimitConfig();
+    grid.innerHTML = '';
+    routes.forEach((r, idx) => {
+      const totalHours = cfg.harvestHours + parseFloat(r.travel_hours || 0);
+      const isFeas = totalHours <= cfg.maxHours;
+      const isOpt = totalHours <= cfg.minHours;
+      const feasBadge = !isFeas
+        ? `<span class="badge bg-danger">Exceeded (${totalHours.toFixed(1)}h > ${cfg.maxHours}h)</span>`
+        : (isOpt
+          ? `<span class="badge bg-success">Feasible (${totalHours.toFixed(1)}h ≤ ${cfg.minHours}–${cfg.maxHours}h)</span>`
+          : `<span class="badge bg-warning text-dark">Borderline (${totalHours.toFixed(1)}h / ${cfg.maxHours}h)</span>`);
+      const badgeClass = idx === 0 ? 'badge-shortest' : (idx === 1 ? 'badge-medium' : 'badge-longest');
+      const typeLabel = idx === 0 ? 'Shortest / Fastest Path' : (idx === 1 ? 'Medium / Highway Alternative' : 'Longest / Detour Route');
+      const col = document.createElement('div');
+      col.className = 'col-md-4';
+      col.innerHTML = `
+        <div class="route-card h-100 ${r.index === activeRouteIdx ? 'active' : ''}" data-index="${r.index}">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="badge ${badgeClass}">${typeLabel}</span>
+            <span class="fw-bold text-primary">#${idx + 1}</span>
+          </div>
+          <h4 class="mb-1">${r.nodes.join(' → ')}</h4>
+          <div class="d-flex justify-content-between text-secondary mt-2">
+            <span><i class="bi bi-arrows"></i> <b>${r.distance_km} km</b></span>
+            <span><i class="bi bi-clock"></i> <b>${r.eta_formatted}</b></span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mt-2">
+            ${feasBadge}
+            <small class="text-primary fw-bold">Show →</small>
+          </div>
+        </div>
+      `;
+      col.querySelector('.route-card').addEventListener('click', () => selectRoute(r.index));
+      grid.appendChild(col);
+    });
+  }
+
+  function selectRoute(idx) {
+    if (!currentPlan) return;
+    stopSimTracking();
+    drawAllRoutes(currentPlan, idx);
+  }
+
+  function updateVehicleMarker(lat, lon, pct, sourceLabel, totalKm, totalEtaText) {
+    if (!routeMap || lat == null || lon == null) return;
+    if (vehicleMarker) routeMap.removeLayer(vehicleMarker);
+    const vIcon = L.divIcon({
+      className: '',
+      html: `<div style="background:#ef4444;color:#fff;border:2px solid #fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.35);font-size:13px;"><i class="bi bi-truck"></i></div>`,
+      iconSize: [26, 26],
+      iconAnchor: [13, 13]
+    });
+    const remKm = totalKm ? Math.max(0, Math.round(totalKm * (1 - pct / 100))) : 0;
+    vehicleMarker = L.marker([lat, lon], { icon: vIcon })
+      .bindPopup(`<b>Organ Ambulance</b><br>Progress: ${pct.toFixed(1)}%<br>Remaining: ${remKm} km<br>Source: ${sourceLabel}`)
+      .addTo(routeMap);
+    document.getElementById('liveTrackBar').style.width = `${pct}%`;
+    document.getElementById('liveTrackPct').textContent = `${pct.toFixed(0)}%`;
+    document.getElementById('liveSourceBadge').textContent = sourceLabel;
+    document.getElementById('liveSourceBadge').className = `badge me-2 ${sourceLabel === 'LIVE GPS' ? 'bg-success' : 'bg-info text-dark'}`;
+    document.getElementById('liveTrackStatusText').textContent = `Coordinates: ${lat.toFixed(4)}, ${lon.toFixed(4)} · ${remKm} km remaining (${totalEtaText || ''})`;
+  }
+
+  function stopSimTracking() {
+    if (simTimer) {
+      clearInterval(simTimer);
+      simTimer = null;
+    }
+    const btn = document.getElementById('toggleLiveTrackBtn');
+    if (btn) {
+      btn.innerHTML = '<i class="bi bi-broadcast"></i> Live Track Preview: OFF';
+      btn.className = 'btn btn-sm btn-outline-success fw-bold';
+    }
+  }
+
+  function toggleSimTracking() {
+    const btn = document.getElementById('toggleLiveTrackBtn');
+    if (simTimer) {
+      stopSimTracking();
+      return;
+    }
+    if (!currentPlan || !currentPlan.routes) return;
+    const active = currentPlan.routes.find(r => r.index === activeRouteIdx) || currentPlan.routes[0];
+    if (!active || !active.coordinates || active.coordinates.length < 2) return;
+    simProgress = 0;
+    btn.innerHTML = '<i class="bi bi-broadcast"></i> Live Track Preview: ON';
+    btn.className = 'btn btn-sm btn-success fw-bold';
+    const step = () => {
+      const pt = interpolatePoint(active.coordinates, simProgress / 100);
+      if (pt) updateVehicleMarker(pt[0], pt[1], simProgress, 'SIMULATED PREVIEW', active.distance_km, active.eta_formatted);
+      simProgress = simProgress >= 100 ? 0 : simProgress + 5;
+    };
+    step();
+    simTimer = setInterval(step, 900);
+  }
+
+  async function calculateHospitalRoutes() {
+    const srcId = document.getElementById('srcHospitalSelect').value;
+    const dstId = document.getElementById('dstHospitalSelect').value;
+    const organ = document.getElementById('routeOrgan')?.value || 'Kidney';
+    const harvestHours = parseFloat(document.getElementById('routeHarvestHours')?.value || '0') || 0;
+    const traffic = document.getElementById('routeTraffic').value;
+    const mode = document.getElementById('routeMode').value;
+    if (srcId === dstId) {
+      alert('Please select two different verified district hospitals.');
+      return;
+    }
+    const resp = await fetch('/api/transport/routes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+      body: JSON.stringify({
+        source_hospital_id: srcId,
+        dest_hospital_id: dstId,
+        organ,
+        harvest_hours: harvestHours,
+        traffic,
+        mode
+      })
+    });
+    const d = await resp.json();
+    if (!resp.ok) {
+      alert(d.error || 'Unable to compute routes.');
+      return;
+    }
+    document.getElementById('mapModeBadge').textContent = `${mode} · ${organ}`;
+    if (d.feasibility) {
+      document.getElementById('mapFeasible').textContent = d.feasibility.status_tier || (d.feasibility.feasible ? 'FEASIBLE' : 'EXCEEDED');
+      document.getElementById('mapFeasible').className = d.feasibility.feasible ? (d.feasibility.within_optimal ? 'fs-5 text-success' : 'fs-5 text-warning') : 'fs-5 text-danger';
+      document.getElementById('mapFeasibleBadge').textContent = d.feasibility.label;
+      document.getElementById('mapFeasibleBadge').className = `badge ${d.feasibility.feasible ? (d.feasibility.within_optimal ? 'bg-success' : 'bg-warning text-dark') : 'bg-danger'}`;
+    }
+    stopSimTracking();
+    drawAllRoutes(d.plan, d.best_route_index);
+  }
+
+  async function pollCaseGps(tid) {
+    if (!tid) return;
+    try {
+      const resp = await fetch(`/api/transport/${tid}/gps`);
+      if (!resp.ok) return;
+      const d = await resp.json();
+      const t = d.telemetry;
+      if (t && t.current_lat != null && t.current_lon != null) {
+        stopSimTracking();
+        updateVehicleMarker(t.current_lat, t.current_lon, t.progress_pct || 0, 'LIVE GPS', t.distance_km, `${t.eta_hours} hr`);
+      }
+    } catch (e) { }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    if (SHOW_PLANNER) {
+      initMap();
+      document.getElementById('hospitalRouteForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        calculateHospitalRoutes();
+      });
+      ['routeOrgan', 'routeHarvestHours', 'routeTraffic', 'routeMode', 'srcHospitalSelect', 'dstHospitalSelect'].forEach(id => {
+        document.getElementById(id)?.addEventListener('change', () => {
+          const s = document.getElementById('srcHospitalSelect')?.value;
+          const d = document.getElementById('dstHospitalSelect')?.value;
+          if (s && d && s !== d) calculateHospitalRoutes();
+        });
+      });
+      document.getElementById('toggleLiveTrackBtn')?.addEventListener('click', toggleSimTracking);
+      if (CAN_MANAGE) {
+        document.getElementById('shareDeviceGpsBtn')?.addEventListener('click', () => {
+          const tid = document.getElementById('shareDeviceGpsBtn').dataset.tid;
+          if (!navigator.geolocation) {
+            alert('Device GPS geolocation is unavailable in this browser.');
+            return;
+          }
+          navigator.geolocation.getCurrentPosition(async (pos) => {
+            const resp = await fetch(`/api/transport/${tid}/gps`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+              body: JSON.stringify({ lat: pos.coords.latitude, lon: pos.coords.longitude, source: 'LIVE_DEVICE_GPS' })
+            });
+            if (resp.ok) await pollCaseGps(tid);
+          }, (err) => alert('GPS error: ' + err.message));
+        });
+      }
+      calculateHospitalRoutes();
+    }
+
+    document.querySelectorAll('.load-transport-map-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        activeTransportId = btn.dataset.tid;
+        const resp = await fetch(`/api/transport/${activeTransportId}/gps`);
+        if (!resp.ok) return;
+        const d = await resp.json();
+        const t = d.telemetry;
+        if (!t) return;
+        drawAllRoutes({
+          source: t.source,
+          destination: t.destination,
+          routes: t.alternatives || [],
+          best_route_index: t.selected_route_index
+        }, t.selected_route_index);
+        if (t.current_lat != null && t.current_lon != null) {
+          updateVehicleMarker(t.current_lat, t.current_lon, t.progress_pct || 0, 'LIVE GPS', t.distance_km, `${t.eta_hours} hr`);
+        }
+      });
+    });
+
+    if (activeTransportId && CAN_MANAGE) {
+      setInterval(() => pollCaseGps(activeTransportId), 15000);
+    }
+  });
+}) ();
+</script>
+{% endblock %}
