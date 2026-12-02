@@ -2,24 +2,41 @@
 {% block title %}SHAP Explainability · LifeLink-AI{% endblock %}
 {% block content %}
 <div class="topbar">
+<<<<<<< HEAD
   <div><div class="eyebrow">CLINICAL COMPATIBILITY EXPLANATION</div><h1>Match Factor Breakdown</h1><p class="muted">Inspect key clinical factors driving a donor–recipient compatibility recommendation.</p></div>
+=======
+  <div><div class="eyebrow">EXPLAINABLE AI</div><h1>SHAP Explanation Dashboard</h1><p class="muted">Understand why the selected ML model scored a donor–recipient match the way it did.</p></div>
+>>>>>>> c49466be100cc79dae50692ac8e1739e4d0ee4ad
   <span class="security-pill"><i class="bi bi-shield-check"></i> Human review required</span>
 </div>
 
 <div class="panel filter-panel">
   <form class="row g-3 align-items-end">
+<<<<<<< HEAD
     <div class="col-lg-9"><label>Recommendation to inspect</label>
+=======
+    <div class="col-lg-9"><label>Recommendation to explain</label>
+>>>>>>> c49466be100cc79dae50692ac8e1739e4d0ee4ad
       <select name="match_id" class="form-select form-select-lg">
       {% for m in matches %}<option value="{{m.id}}" {% if selected and selected.id==m.id %}selected{% endif %}>#{{m.id}} · {{m.donor.name}} → {{m.recipient.name}} · {{'%.1f'|format(m.score)}}% · {{m.status}}</option>{% endfor %}
       </select>
     </div>
+<<<<<<< HEAD
     <div class="col-lg-3"><button class="btn btn-primary btn-lg w-100"><i class="bi bi-stars"></i> View Factors</button></div>
+=======
+    <div class="col-lg-3"><button class="btn btn-primary btn-lg w-100"><i class="bi bi-stars"></i> Explain Match</button></div>
+>>>>>>> c49466be100cc79dae50692ac8e1739e4d0ee4ad
   </form>
 </div>
 
 {% if selected %}
 <div class="stats">
+<<<<<<< HEAD
   <div class="stat"><div><span>Compatibility Score</span><b>{{'%.1f'|format(selected.score)}}%</b><small>overall compatibility</small></div><i class="bi bi-speedometer2"></i></div>
+=======
+  <div class="stat"><div><span>Compatibility Score</span><b>{{'%.1f'|format(selected.score)}}%</b><small>model probability</small></div><i class="bi bi-speedometer2"></i></div>
+  <div class="stat"><div><span>Model</span><b class="small-stat">{{selected.model}}</b><small>selected by F1</small></div><i class="bi bi-cpu"></i></div>
+>>>>>>> c49466be100cc79dae50692ac8e1739e4d0ee4ad
   <div class="stat"><div><span>Positive Drivers</span><b>{{positive|length}}</b><small>push score upward</small></div><i class="bi bi-arrow-up-circle"></i></div>
   <div class="stat"><div><span>Negative Drivers</span><b>{{negative|length}}</b><small>push score downward</small></div><i class="bi bi-arrow-down-circle"></i></div>
 </div>
@@ -64,7 +81,11 @@
   </tbody></table></div>
 </div>
 
+<<<<<<< HEAD
 <div class="disclaimer"><i class="bi bi-info-circle"></i> Compatibility factor weights are automated decision support only and require final approval by an authorized physician.</div>
+=======
+<div class="disclaimer"><i class="bi bi-info-circle"></i> SHAP explains the behavior of the trained demonstration model; it does not establish medical causality or replace transplant-clinician judgment. The project uses synthetic/demo data.</div>
+>>>>>>> c49466be100cc79dae50692ac8e1739e4d0ee4ad
 
 <script>
 const shapData={{explanation|tojson}};

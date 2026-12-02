@@ -16,6 +16,7 @@ class RouteOptimizerTests(unittest.TestCase):
         self.assertGreater(direct['travel_hours'],result['travel_hours'])
 
     def test_feasibility_remaining_time(self):
+<<<<<<< HEAD
         # Kidney survival limit: 24 to 36 hours (1440 optimal, 2160 max minutes)
         k_res=transport.check_transport_feasibility('Kidney',20.0,0)
         self.assertEqual(k_res['maximum_minutes'],2160)
@@ -48,6 +49,18 @@ class RouteOptimizerTests(unittest.TestCase):
         h_exceed=transport.check_transport_feasibility('Heart',4.0,2.5)
         self.assertFalse(h_exceed['feasible'])
         self.assertEqual(h_exceed['status_tier'],'EXCEEDED')
+=======
+        result=transport.check_transport_feasibility('Kidney',2.0,0)
+        self.assertEqual(result['maximum_minutes'],180)
+        self.assertEqual(result['estimated_minutes'],120)
+        self.assertEqual(result['remaining_minutes'],60)
+        self.assertTrue(result['feasible'])
+
+    def test_harvest_time_reduces_available_window(self):
+        result=transport.check_transport_feasibility('Kidney',1.1,2.0)
+        self.assertEqual(result['remaining_minutes'],-6.0)
+        self.assertFalse(result['feasible'])
+>>>>>>> c49466be100cc79dae50692ac8e1739e4d0ee4ad
 
 class TransportScenarioTests(unittest.TestCase):
     def test_mode_comparison_returns_fastest_air_option(self):

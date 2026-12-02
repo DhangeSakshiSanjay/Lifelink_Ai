@@ -1,5 +1,10 @@
+<<<<<<< HEAD
 # LifeLink-AI
 ## An AI-Driven Smart Organ Matching and Transplantation Decision Support System
+=======
+# LifeLink-AI V2
+## An AI-Driven Smart Organ Matching and Transportation Decision Support System
+>>>>>>> c49466be100cc79dae50692ac8e1739e4d0ee4ad
 
 LifeLink-AI is a final-year B.Tech academic prototype that combines **multi-factor AI-assisted donor-recipient ranking**, **explainable AI (SHAP)**, **priority analysis**, **hospital capability checks**, and **travel-time route optimization** into one auditable case-management workflow.
 
@@ -36,6 +41,7 @@ LifeLink-AI is a final-year B.Tech academic prototype that combines **multi-fact
 ## End-to-end workflow
 
 ```text
+<<<<<<< HEAD
 Registration
    -> Compatibility Gate
    -> ML Prediction
@@ -54,6 +60,18 @@ Registration
    -> Operational Report
 ```
 
+=======
+DONOR: Register -> Doctor -> Hospital -> Admin -> AVAILABLE
+RECIPIENT: Register -> Doctor -> ACTIVE REQUEST
+AI: AVAILABLE donors -> compatibility -> ML -> priority -> SHAP -> ranking
+NO DONOR: ACTIVE/WAITING -> automatic re-check when a new donor becomes AVAILABLE
+SELECTED DONOR: Recipient selects -> Donor consent -> Doctor -> Hospital -> Admin
+FINAL: FINAL_APPROVED -> Route -> Transport Authorization -> Started -> In Transit -> Arrived -> Completed
+```
+
+A separate `MatchRequest` entity records recipient consent, donor consent, doctor approval, hospital approval and admin authorization. No transport route can be calculated before `FINAL_APPROVED`.
+
+>>>>>>> c49466be100cc79dae50692ac8e1739e4d0ee4ad
 ## Route optimization
 
 A* uses estimated **travel time** as its edge cost. Therefore the shortest distance is not automatically the selected route.
@@ -170,3 +188,21 @@ LifeLink-AI/
 - Static A* graph is the reliable offline fallback; live traffic/GPS requires an external provider and is not claimed by default.
 - Route time and organ time windows are configurable academic parameters, not medical guidance.
 - Fairness metrics are experimental diagnostics, not evidence of clinical fairness.
+<<<<<<< HEAD
+=======
+
+
+## Workflow and ML reliability updates
+- Donors registered through the portal start in `DOCTOR_PENDING` and cannot enter matching until hospital and admin authorization also pass.
+- Recipient requests start in `DOCTOR_PENDING`; only doctor-approved requests become active.
+- Ranked candidates are persisted separately from the selected donor request. A donor rejection reopens the recipient request.
+- When a donor reaches `AVAILABLE`, active waiting recipient requests are automatically rechecked and compatible recipients are notified.
+- Notifications include read/unread state and workflow references; opening the page does not mark them read.
+- Four synthetic/academic datasets (kidney, liver, heart, lung) are generated without row duplication or target leakage. Training uses preprocessing, stratification, 5-fold CV and real held-out metrics.
+- The four model families remain Random Forest, Gradient Boosting, XGBoost and LightGBM.
+
+## Recent reliability fixes
+- Notifications no longer auto-mark as read; unread badges and Mark All Read are supported.
+- Transport routing uses travel-time weighted A* offline and can optionally use OSRM/OpenStreetMap road geometry with `ENABLE_LIVE_ROUTING=1`; it automatically falls back to A* if online routing is unavailable.
+- Model evaluation removes the heart dataset post-outcome `survtime_days` leakage and uses a stratified 75/25 holdout with model-specific regularisation, so model metrics are not artificially identical.
+>>>>>>> c49466be100cc79dae50692ac8e1739e4d0ee4ad
